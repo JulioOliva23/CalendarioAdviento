@@ -1,0 +1,118 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Patua One', 'Rockwell', Georgia, serif;
+  --font-sans: 'Nunito', system-ui, sans-serif;
+
+  /* Paleta tomada de la referencia */
+  --color-plum-950: #2a1240;
+  --color-plum-900: #3d1a5c;
+  --color-plum-800: #5b2a86; /* «Calendario de» */
+  --color-plum-700: #7a3aa8;
+  --color-plum-600: #9b4fc4;
+  --color-magenta: #b02fc0; /* «Adviento Exodista» */
+  --color-lilac-500: #a98bc8;
+  --color-lilac-400: #b9a0d4; /* ventanas */
+  --color-lilac-300: #cbb7e0;
+  --color-lilac-200: #ddd0ec;
+  --color-lilac-100: #efe8f7;
+  --color-snow: #ecebef;
+  --color-gold: #f3c34b;
+  --color-gold-dark: #c8901c;
+  --color-ember: #f08a3c;
+
+  --animate-pulse-glow: pulse-glow 1.6s ease-in-out infinite;
+  --animate-float: float 4s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(243, 195, 75, 0.7); }
+  50% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(243, 195, 75, 0); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes ornament-beat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+@keyframes flame {
+  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.95; }
+  33% { transform: scaleY(1.15) scaleX(0.92); opacity: 1; }
+  66% { transform: scaleY(0.9) scaleX(1.06); opacity: 0.85; }
+}
+@keyframes spark {
+  0% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(var(--dx, 6px), -70px); opacity: 0; }
+}
+@keyframes drift {
+  from { transform: translateX(-40px); }
+  to { transform: translateX(40px); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+@keyframes snowfall {
+  from { transform: translateY(-10vh); }
+  to { transform: translateY(110vh); }
+}
+@keyframes shooting {
+  0% { transform: translate(0, 0) rotate(-20deg); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(-120vw, 45vh) rotate(-20deg); opacity: 0; }
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--color-snow);
+  color: var(--color-plum-900);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fondo nevado de la referencia */
+.snow-bg {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.9) 0, transparent 35%),
+    radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.8) 0, transparent 40%),
+    radial-gradient(circle at 50% 100%, #d9d8de 0, transparent 60%),
+    linear-gradient(160deg, #f3f2f5 0%, #dedde3 55%, #ecebef 100%);
+}
+
+/* Números contorneados de las ventanas («1», «2», …) */
+.tile-number {
+  font-family: var(--font-display);
+  color: var(--color-lilac-300);
+  -webkit-text-stroke: 3px #ffffff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 1px 1.5px rgba(91, 42, 134, 0.55));
+}
+
+.title-gradient {
+  background: linear-gradient(90deg, #8a2bb8 0%, #b02fc0 50%, #9b3fd0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ornament-available { animation: ornament-beat 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.flame { animation: flame 0.6s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+.spark { animation: spark 1.8s ease-out infinite; }
+.cloud { animation: drift 18s ease-in-out infinite alternate; }
+.twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+.snowflake { position: absolute; top: 0; color: white; animation: snowfall linear infinite; pointer-events: none; }
+.shooting-star {
+  position: absolute;
+  width: 140px;
+  height: 2px;
+  background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0));
+  border-radius: 999px;
+  animation: shooting 1.6s ease-out forwards;
+  filter: drop-shadow(0 0 6px #fff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+}

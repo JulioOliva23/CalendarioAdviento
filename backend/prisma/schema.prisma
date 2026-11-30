@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EvidenceType {
+  PHOTO
+  AUDIO
+  TEXT
+}
+
+/// Contenido editable de cada día (antes `advientoData`: r, v, c, e, i).
+model AdventDay {
+  day          Int          @id // 1..24
+  reference    String // r: cita bíblica
+  verse        String // v: versículo
+  challenge    String // c: reto
+  evidenceType EvidenceType // e: tipo de evidencia
+  icon         String // i: ícono
+  progress     DayProgress[]
+
+  @@map("advent_days")
+}
+
+/// Participante del calendario (varios pueden compartir dispositivo).
+model Participant {
+  id          String        @id @default(uuid())
+  name        String
+  email       String?
+  avatarColor String        @default("#7c3aed")
+  lives       Int           @default(3)
+  streak      Int           @default(0)
+  bestStreak  Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  progress    DayProgress[]
+
+  @@map("participants")
+}
+
+/// Avance de un participante en un día concreto.
+model DayProgress {
+  id            String        @id @default(uuid())
+  participantId String
+  day           Int
+  verseReadAt   DateTime?
+  completedAt   DateTime?
+  /// Momento en que este día, al quedar perdido, consumió una vida.
+  lifeLostAt    DateTime?
+  evidenceType  EvidenceType?
+  evidenceText  String?
+  evidenceData  Bytes?
+  evidenceMime  String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  adventDay   AdventDay   @relation(fields: [day], references: [day], onDelete: Cascade)
+
+  @@unique([participantId, day])
+  @@index([participantId])
+  @@map("day_progress")
+}

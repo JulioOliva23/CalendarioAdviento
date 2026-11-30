@@ -1,0 +1,209 @@
+import { AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, ApiError } from './api/client';
+import type { AppConfig, CalendarState, PenaltyEvents, SubmitResult } from './api/types';
+import { CalendarBoard } from './components/CalendarBoard';
+import { Celebration, LifeAlert } from './components/Celebration';
+import { DateSimulator } from './components/DateSimulator';
+import { DayModal } from './components/DayModal';
+import { Header } from './components/Header';
+import type { MascotState } from './components/mascot.config';
+import { Scene } from './components/scene/Scene';
+import { ShootingStars } from './components/ShootingStars';
+import { Snowfall } from './components/Snowfall';
+import { Title } from './components/Title';
+import { WelcomeScreen } from './components/WelcomeScreen';
+import { useSession } from './hooks/useSession';
+import { useSimulatedClock } from './hooks/useSimulatedClock';
+
+export default function App() {
+  const session = useSession();
+  const { simulated, setSimulated } = useSimulatedClock();
+
+  const [config, setConfig] = useState<AppConfig | null>(null);
+  const [calendar, setCalendar] = useState<CalendarState | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [openDay, setOpenDay] = useState<number | null>(null);
+  const [celebration, setCelebration] = useState<SubmitResult | null>(null);
+  const [alert, setAlert] = useState<PenaltyEvents | null>(null);
+  const [flashDay, setFlashDay] = useState<number | null>(null);
+  const [shootingTrigger, setShootingTrigger] = useState(0);
+  const requestId = useRef(0);
+
+  const { activeId, forget } = session;
+
+  const refresh = useCallback(async () => {
+    if (!activeId) return;
+    const id = ++requestId.current;
+    try {
+      const state = await api.calendar(activeId);
+      if (id !== requestId.current) return;
+      setCalendar(state);
+      setLoadError(null);
+      // Sólo mostramos el aviso cuando el servidor informa de días recién perdidos.
+      if (state.events.missedDays.length > 0) setAlert(state.events);
+    } catch (e) {
+      if (id !== requestId.current) return;
+      if (e instanceof ApiError && e.status === 404) {
+        forget(activeId);
+        return;
+      }
+      setLoadError((e as Error).message);
+    }
+  }, [activeId, forget]);
+
+  // Configuración pública (y hora efectiva del servidor) cada vez que cambia la fecha simulada.
+  useEffect(() => {
+    api.config().then(setConfig).catch((e: Error) => setLoadError(e.message));
+  }, [simulated]);
+
+  useEffect(() => {
+    setCalendar(null);
+    setCalendarOpen(false);
+    setOpenDay(null);
+  }, [activeId]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh, simulated]);
+
+  // Con la fecha real, revisamos cada minuto si se abrió un día nuevo.
+  useEffect(() => {
+    if (simulated || !activeId) return;
+    const t = window.setInterval(() => void refresh(), 60_000);
+    return () => window.clearInterval(t);
+  }, [simulated, activeId, refresh]);
+
+  const handleSubmitted = (result: SubmitResult) => {
+    setOpenDay(null);
+    setCelebration(result);
+    setFlashDay(result.day.day);
+    window.setTimeout(() => setFlashDay(null), 3500);
+    if (result.events.allCompleted) setShootingTrigger((n) => n + 1);
+    void refresh();
+  };
+
+  const runAction = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      await refresh();
+    } catch (e) {
+      setLoadError((e as Error).message);
+    }
+  };
+
+  if (!activeId) {
+    return (
+      <WelcomeScreen
+        profiles={session.profiles}
+        onSignedIn={session.signIn}
+        onForget={session.forget}
+        onPick={async (id) => {
+          try {
+            session.signIn(await api.getParticipant(id));
+          } catch (e) {
+            if (e instanceof ApiError && e.status === 404) session.forget(id);
+            else window.alert((e as Error).message);
+          }
+        }}
+      />
+    );
+  }
+
+  const mascot: MascotState = celebration ? 'celebrating' : alert ? 'warning' : 'idle';
+
+  return (
+    <div className="snow-bg relative min-h-screen overflow-x-hidden pb-10">
+      <Snowfall count={24} />
+      <ShootingStars trigger={shootingTrigger} />
+
+      {!calendar ? (
+        <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+          <Title compact />
+          {loadError ? (
+            <>
+              <p className="max-w-sm rounded-xl bg-white/90 px-4 py-3 font-bold text-rose-700 shadow">{loadError}</p>
+              <div className="flex gap-2">
+                <button onClick={() => void refresh()} className="rounded-full bg-plum-800 px-4 py-2 font-bold text-white">
+                  Reintentar
+                </button>
+                <button onClick={session.signOut} className="rounded-full bg-white px-4 py-2 font-bold text-plum-800">
+                  Cambiar de usuario
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="font-bold text-plum-700">Cargando tu calendario…</p>
+          )}
+        </div>
+      ) : (
+        <>
+          <Header
+            state={calendar}
+            mascot={mascot}
+            onSwitchUser={session.signOut}
+            onOpenCalendar={() => setCalendarOpen(true)}
+            onNewStreak={() => runAction(() => api.newStreak(activeId))}
+          />
+          {loadError && (
+            <p className="mx-auto mt-3 max-w-5xl rounded-xl bg-rose-50 px-4 py-2 text-sm font-bold text-rose-700">{loadError}</p>
+          )}
+          <main className="relative z-10 mt-4">
+            <Scene
+              state={calendar}
+              flashDay={flashDay}
+              onOpenDay={setOpenDay}
+              onOpenCalendar={() => setCalendarOpen(true)}
+            />
+            <div className="px-4">
+              <DateSimulator
+                year={config?.year ?? calendar.year}
+                simulated={simulated}
+                serverNow={calendar.now}
+                enabled={config?.simulationEnabled ?? true}
+                onChange={setSimulated}
+                onNewStreak={() => runAction(() => api.newStreak(activeId))}
+                onShootingStar={() => setShootingTrigger((n) => n + 1)}
+                onReset={() => runAction(() => api.resetProgress(activeId))}
+              />
+            </div>
+          </main>
+        </>
+      )}
+
+      <AnimatePresence>
+        {calendar && calendarOpen && (
+          <CalendarBoard key="board" state={calendar} onOpenDay={setOpenDay} onClose={() => setCalendarOpen(false)} />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {openDay !== null && (
+          <DayModal
+            key={`day-${openDay}`}
+            participantId={activeId}
+            day={openDay}
+            onClose={() => setOpenDay(null)}
+            onSubmitted={handleSubmitted}
+            onChanged={() => void refresh()}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {celebration && <Celebration key="celebration" result={celebration} onClose={() => setCelebration(null)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {alert && !celebration && calendar && (
+          <LifeAlert
+            key="alert"
+            livesLost={alert.livesLost}
+            streakReset={alert.streakReset}
+            missedDays={alert.missedDays}
+            lives={calendar.participant.lives}
+            onClose={() => setAlert(null)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

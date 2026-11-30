@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: adviento-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: adviento
+      POSTGRES_PASSWORD: adviento
+      POSTGRES_DB: adviento
+    ports:
+      - "5432:5432"
+    volumes:
+      - adviento_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adviento -d adviento"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  adviento_pgdata:
