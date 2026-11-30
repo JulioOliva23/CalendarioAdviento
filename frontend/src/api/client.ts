@@ -8,7 +8,20 @@ import type {
   SubmitResult,
 } from './types';
 
-const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000/api';
+/**
+ * URL base de la API, tomada de VITE_API_URL en tiempo de build.
+ * Acepta una URL completa (https://api.example.com/api) o sólo el host
+ * (adviento-backend.onrender.com, como lo inyecta Render); en ese caso añade https:// y /api.
+ */
+export function resolveApiUrl(raw: string | undefined): string | null {
+  const value = raw?.trim().replace(/\/+$/, '');
+  if (!value) return null;
+  const withScheme = /^https?:\/\//.test(value) ? value : `https://${value}`;
+  return /\/api$/.test(withScheme) ? withScheme : `${withScheme}/api`;
+}
+
+const BASE_URL = resolveApiUrl(import.meta.env.VITE_API_URL as string | undefined);
+if (!BASE_URL) console.error('Falta VITE_API_URL: copia frontend/.env.example a frontend/.env');
 
 export class ApiError extends Error {
   constructor(
@@ -30,6 +43,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body) headers.set('Content-Type', 'application/json');
   if (simulatedNow) headers.set('X-Simulated-Now', simulatedNow);
 
+  if (!BASE_URL) {
+    throw new ApiError(0, 'La aplicación no tiene configurada la URL de la API (VITE_API_URL).');
+  }
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}${path}`, { ...init, headers });

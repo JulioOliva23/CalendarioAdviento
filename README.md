@@ -23,7 +23,7 @@ Levanta PostgreSQL 16 en `localhost:5432` (usuario, contraseña y base: `advient
 
 ```bash
 cd backend
-cp .env.example .env
+cp .env.example .env      # pon ALLOW_TIME_SIMULATION=true si quieres usar el simulador de fecha
 npm install
 npx prisma generate
 npx prisma migrate deploy
@@ -62,6 +62,7 @@ cd frontend && npm run build && npm run preview
 | --- | --- |
 | `npm run prisma:migrate` | Crea una migración nueva tras cambiar `schema.prisma` (desarrollo) |
 | `npm run db:seed` | Vuelve a cargar los 24 días (es idempotente: actualiza el contenido) |
+| `npm run start:prod` | Producción: `prisma migrate deploy` → seed sólo si `advent_days` está vacía → `node dist/main` |
 | `npm run db:reset` | Borra la base, aplica migraciones y ejecuta el seed |
 | `docker compose down -v` | Detiene PostgreSQL y borra sus datos |
 
@@ -72,13 +73,13 @@ cd frontend && npm run build && npm run preview
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
 | `DATABASE_URL` | `postgresql://adviento:adviento@localhost:5432/adviento` | Conexión a PostgreSQL |
-| `PORT` | `3000` | Puerto de la API |
-| `CORS_ORIGIN` | `http://localhost:5173` | Orígenes permitidos (separados por coma) |
+| `PORT` | `3000` | Puerto de la API (escucha en `0.0.0.0`; Render lo inyecta) |
+| `FRONTEND_URL` | `http://localhost:5173` | Orígenes permitidos por CORS, separados por coma (acepta también sólo el host) |
 | `CALENDAR_YEAR` | `2026` | Año del calendario (1–24 de diciembre) |
-| `CALENDAR_TIMEZONE` | `America/Mexico_City` | Zona horaria IANA en la que se aplica la apertura de las 00:01 |
-| `ALLOW_TIME_SIMULATION` | `true` | Acepta la cabecera `X-Simulated-Now` del simulador. **Ponla en `false` en producción.** |
+| `CALENDAR_TIMEZONE` | `America/La_Paz` | Zona horaria IANA en la que se aplica la apertura de las 00:01 |
+| `ALLOW_TIME_SIMULATION` | `false` | Acepta la cabecera `X-Simulated-Now` del simulador. Actívala sólo en desarrollo. |
 
-**frontend/.env**: `VITE_API_URL` (por defecto `http://localhost:3000/api`).
+**frontend/.env**: `VITE_API_URL` (obligatoria; en desarrollo `http://localhost:3000/api`). Se incrusta al compilar y acepta la URL completa o sólo el host (se completa con `https://` y `/api`).
 
 ## Arquitectura
 
@@ -95,6 +96,7 @@ common/
 health/health.controller.ts  /health y /config
 participants/                Controller, Service y DTO de participantes
 calendar/                    Controller, Service, DTO de evidencia y reglas puras (day-rules.ts)
+seed/                        advent-data.ts (los 24 días) y seed-if-empty.ts (arranque en producción)
 prisma/schema.prisma, prisma/seed.ts, prisma/migrations/
 ```
 
@@ -159,5 +161,27 @@ En el navegador sólo se guardan los ids de los participantes del dispositivo y 
 
 ### Personalizar
 
-- **Versículos y retos:** edita `advientoData` en `backend/prisma/seed.ts` y ejecuta `npm run db:seed`.
+- **Versículos y retos:** edita `advientoData` en `backend/src/seed/advent-data.ts` y ejecuta `npm run db:seed`. En producción el arranque sólo siembra si la tabla está vacía; para actualizar textos ya publicados ejecuta `npm run db:seed` desde la *Shell* del servicio en Render.
 - **Mascota:** coloca tus archivos en `frontend/public/mascot/` y pon sus rutas en `frontend/src/components/mascot.config.ts`.
+
+## Despliegue en Render
+
+El archivo [`render.yaml`](render.yaml) (Blueprint) crea tres recursos:
+
+| Recurso | Tipo | Detalles |
+| --- | --- | --- |
+| `adviento-db` | PostgreSQL (free) | `DATABASE_URL` se enlaza sola a la API |
+| `adviento-backend` | Web Service (Node, free) | `rootDir: backend`, build `npm install --include=dev && npm run build`, start `npm run start:prod`, health check `/api/health` |
+| `adviento-frontend` | Static Site | `rootDir: frontend`, build `npm install && npm run build`, publica `dist`, rewrite `/* → /index.html` |
+
+Al crear el Blueprint, Render pide dos valores (`sync: false`):
+
+- `FRONTEND_URL`, p. ej. `https://adviento-frontend.onrender.com`
+- `VITE_API_URL`, p. ej. `https://adviento-backend.onrender.com/api`
+
+**Evidencias:** las fotos y audios se guardan en PostgreSQL (columna `bytea`), no en disco. No hace falta un Persistent Disk y las evidencias sobreviven a los deploys. El plan free de Render no admite discos, y además el sistema de archivos se borra en cada deploy.
+
+**Límites del plan free:**
+
+- La API se duerme tras 15 minutos sin tráfico; la primera petición tarda alrededor de un minuto.
+- La base de datos free caduca a los 30 días de crearla. Pásala a un plan de pago si necesitas conservar los datos después de Navidad.

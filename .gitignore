@@ -1,5 +1,26 @@
-node_modules
-dist
-.env
+# Dependencias y builds
+node_modules/
+dist/
+build/
 *.tsbuildinfo
+
+# Variables de entorno (sólo se versionan los .env.example)
+.env
+.env.*
+!.env.example
+
+# Archivos subidos en local (las evidencias se guardan en PostgreSQL, pero por si acaso)
+uploads/
+
+# Logs y temporales
+*.log
+npm-debug.log*
+coverage/
+
+# Sistema / editores
 .DS_Store
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# OJO: backend/prisma/migrations SÍ se versiona (Render ejecuta `prisma migrate deploy`)

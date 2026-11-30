@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { isValidTimeZone, zonedDate } from './zoned-time';
 
 export const TOTAL_DAYS = 24;
+export const DEFAULT_TIME_ZONE = 'America/La_Paz';
 
 /** Centraliza el "ahora" (real o simulado) y las horas de apertura de cada día. */
 @Injectable()
@@ -14,7 +15,7 @@ export class ClockService {
 
   constructor(config: ConfigService) {
     this.year = Number(config.get('CALENDAR_YEAR')) || new Date().getFullYear();
-    const tz = config.get<string>('CALENDAR_TIMEZONE') || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const tz = config.get<string>('CALENDAR_TIMEZONE') || DEFAULT_TIME_ZONE;
     if (!isValidTimeZone(tz)) {
       this.logger.warn(`CALENDAR_TIMEZONE inválida (${tz}); se usa UTC`);
     }
