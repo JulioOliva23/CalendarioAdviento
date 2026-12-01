@@ -1,11 +1,12 @@
-import { PrismaClient } from '@prisma/client';
-import { seedAdventDays, syncAdventContent } from './advent-data';
+import { PrismaClient } from "@prisma/client";
+import { seedAdventDays, syncAdventContent } from "./advent-data";
 
 /**
  * Se ejecuta en cada arranque de producción (`npm run start:prod`).
  * - Tabla vacía: siembra los 24 días.
- * - Tabla con datos: sincroniza cita, texto, reto e imagen de cada día con advent-data.ts
- *   (sólo los que cambiaron). Participantes y progreso (DayProgress) nunca se modifican.
+ * - Tabla con datos: sincroniza cita, texto, reto, imagen y tipo de evidencia de cada día con
+ *   advent-data.ts (sólo los que cambiaron; el tipo, sólo si nadie envió evidencia ese día).
+ *   Participantes y progreso (DayProgress) nunca se modifican.
  */
 async function main() {
   const prisma = new PrismaClient();
@@ -16,11 +17,23 @@ async function main() {
       console.log(`[seed] Tabla vacía: se sembraron ${n} días.`);
       return;
     }
-    const { updated, missing } = await syncAdventContent(prisma);
-    if (missing.length) console.log(`[seed] Se crearon los días que faltaban: ${missing.join(', ')}.`);
+    const { updated, missing, typeChanged, typeBlocked } =
+      await syncAdventContent(prisma);
+    if (typeChanged.length)
+      console.log(
+        `[seed] Tipo de evidencia actualizado en los días: ${typeChanged.join(", ")}.`,
+      );
+    if (typeBlocked.length)
+      console.warn(
+        `[seed] AVISO: no se cambió el tipo de evidencia de los días ${typeBlocked.join(", ")} porque ya tienen evidencias enviadas.`,
+      );
+    if (missing.length)
+      console.log(
+        `[seed] Se crearon los días que faltaban: ${missing.join(", ")}.`,
+      );
     console.log(
       updated.length
-        ? `[seed] Contenido sincronizado en ${updated.length} días: ${updated.join(', ')}.`
+        ? `[seed] Contenido sincronizado en ${updated.length} días: ${updated.join(", ")}.`
         : `[seed] advent_days ya tiene ${count} días y el contenido está al día; no se modifica nada.`,
     );
   } finally {
@@ -29,6 +42,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error('[seed] Error al sincronizar:', e);
+  console.error("[seed] Error al sincronizar:", e);
   process.exit(1);
 });
