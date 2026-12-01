@@ -34,10 +34,14 @@ async function bootstrap() {
   app.enableCors({
     origin: origins,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Simulated-Now'],
+    allowedHeaders: ['Content-Type', 'X-Simulated-Now', 'X-Admin-Key'],
   });
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
   );
   app.useGlobalFilters(new AllExceptionsFilter());
   app.enableShutdownHooks();
@@ -46,6 +50,13 @@ async function bootstrap() {
   await app.listen(port, '0.0.0.0');
   Logger.log(`API escuchando en el puerto ${port} (/api)`, 'Bootstrap');
   Logger.log(`CORS permitido para: ${origins.join(', ')}`, 'Bootstrap');
+  const adminKey = config.get<string>('ADMIN_KEY')?.trim() ?? '';
+  if (adminKey.length < 8) {
+    Logger.warn(
+      'ADMIN_KEY no está configurada (o tiene menos de 8 caracteres): /api/admin desactivado',
+      'Bootstrap',
+    );
+  }
 }
 
 void bootstrap();

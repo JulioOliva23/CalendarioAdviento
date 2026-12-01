@@ -1,8 +1,12 @@
 import type {
   AppConfig,
   CalendarState,
-  CreateParticipantPayload,
+  AdminOverview,
+  AdminParticipantDetail,
   DayDetail,
+  Leaderboard,
+  LoginPayload,
+  LoginResult,
   Participant,
   SubmitEvidencePayload,
   SubmitResult,
@@ -63,8 +67,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   config: () => request<AppConfig>('/config'),
-  createParticipant: (body: CreateParticipantPayload) =>
-    request<Participant>('/participants', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body: LoginPayload) =>
+    request<LoginResult>('/participants/login', { method: 'POST', body: JSON.stringify(body) }),
+  leaderboard: (me?: string | null) =>
+    request<Leaderboard>(`/leaderboard${me ? `?me=${encodeURIComponent(me)}` : ''}`),
   getParticipant: (id: string) => request<Participant>(`/participants/${id}`),
   calendar: (id: string) => request<CalendarState>(`/participants/${id}/calendar`),
   day: (id: string, day: number) => request<DayDetail>(`/participants/${id}/days/${day}`),
@@ -77,4 +83,14 @@ export const api = {
     }),
   newStreak: (id: string) => request<Participant>(`/participants/${id}/new-streak`, { method: 'POST' }),
   resetProgress: (id: string) => request<Participant>(`/participants/${id}/progress`, { method: 'DELETE' }),
+};
+
+/** Panel de administración: cada petición lleva la clave en la cabecera x-admin-key. */
+export const adminApi = {
+  check: (key: string) => request<{ ok: true }>('/admin/check', { headers: { 'X-Admin-Key': key } }),
+  overview: (key: string) => request<AdminOverview>('/admin/overview', { headers: { 'X-Admin-Key': key } }),
+  participant: (key: string, id: string) =>
+    request<AdminParticipantDetail>(`/admin/participants/${id}`, { headers: { 'X-Admin-Key': key } }),
+  remove: (key: string, id: string) =>
+    request<void>(`/admin/participants/${id}`, { method: 'DELETE', headers: { 'X-Admin-Key': key } }),
 };

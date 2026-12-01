@@ -78,6 +78,7 @@ cd frontend && npm run build && npm run preview
 | `CALENDAR_YEAR` | `2026` | Año del calendario (1–24 de diciembre) |
 | `CALENDAR_TIMEZONE` | `America/La_Paz` | Zona horaria IANA en la que se aplica la apertura de las 00:01 |
 | `ALLOW_TIME_SIMULATION` | `false` | Acepta la cabecera `X-Simulated-Now` del simulador. Actívala sólo en desarrollo. |
+| `ADMIN_KEY` | *(vacía)* | Clave del panel `/admin` (cabecera `x-admin-key`, mínimo 8 caracteres). Sin ella el panel queda desactivado. |
 
 **frontend/.env**: `VITE_API_URL` (obligatoria; en desarrollo `http://localhost:3000/api`). Se incrusta al compilar y acepta la URL completa o sólo el host (se completa con `https://` y `/api`).
 
@@ -106,7 +107,11 @@ prisma/schema.prisma, prisma/seed.ts, prisma/migrations/
 | --- | --- | --- |
 | GET | `/api/health` | Estado de la API y la base de datos |
 | GET | `/api/config` | Año, zona horaria, si se permite simular y la hora efectiva |
-| POST | `/api/participants` | Registro `{ name, email?, avatarColor? }` |
+| POST | `/api/participants/login` | Ingreso `{ name, email, avatarColor? }`: si el correo existe devuelve ese participante (otro dispositivo, mismo avance); si no, lo crea. `POST /api/participants` es un alias |
+| GET | `/api/leaderboard` | Ranking público (nombre, racha, retos, perdidos, vidas; sin correos ni ids). `?me=<id>` marca tu fila |
+| GET | `/api/admin/overview` | 🔐 Métricas globales y todos los participantes con su correo |
+| GET | `/api/admin/participants/:id` | 🔐 Detalle día por día con las evidencias (texto, foto, audio) |
+| DELETE | `/api/admin/participants/:id` | 🔐 Elimina un participante y su avance |
 | GET | `/api/participants/:id` | Datos del participante (vidas, racha) |
 | DELETE | `/api/participants/:id` | Elimina al participante y su avance |
 | POST | `/api/participants/:id/new-streak` | «Nueva racha»: devuelve las 3 vidas |
@@ -116,12 +121,12 @@ prisma/schema.prisma, prisma/seed.ts, prisma/migrations/
 | POST | `/api/participants/:id/days/:day/read` | «Ir al reto diario»: marca el versículo como leído |
 | POST | `/api/participants/:id/days/:day/evidence` | `{ type: PHOTO\|AUDIO\|TEXT, text?, dataUrl? }`: enciende la luz y suma 1 a la racha |
 
-Todas las rutas aceptan la cabecera opcional `X-Simulated-Now: <ISO 8601>` cuando `ALLOW_TIME_SIMULATION=true`.
+Todas las rutas aceptan la cabecera opcional `X-Simulated-Now: <ISO 8601>` cuando `ALLOW_TIME_SIMULATION=true`. Las rutas 🔐 exigen `x-admin-key: <ADMIN_KEY>` (10 intentos fallidos por IP bloquean 15 minutos).
 
 ### Esquema (`backend/prisma/schema.prisma`)
 
 - **AdventDay**: `day` (1–24), `reference` (r), `verse` (v), `challenge` (c), `evidenceType` (e), `icon` (i: ruta de la imagen, `/days/<día>.png`). Es el antiguo `advientoData`, editable en `src/seed/advent-data.ts`.
-- **Participant**: `name`, `email?`, `avatarColor`, `lives` (3), `streak`, `bestStreak`.
+- **Participant**: `name`, `email` (único, en minúsculas), `avatarColor`, `lives` (3), `streak`, `bestStreak`.
 - **DayProgress** (único por participante y día): `verseReadAt`, `completedAt`, `lifeLostAt`, `evidenceType`, `evidenceText`, `evidenceData` (bytes), `evidenceMime`.
 
 ### Reglas de negocio
@@ -175,10 +180,13 @@ El archivo [`render.yaml`](render.yaml) (Blueprint) crea tres recursos:
 | `adviento-backend` | Web Service (Node, free) | `rootDir: backend`, build `npm install --include=dev && npm run build`, start `npm run start:prod`, health check `/api/health` |
 | `adviento-frontend` | Static Site | `rootDir: frontend`, build `npm install && npm run build`, publica `dist`, rewrite `/* → /index.html` |
 
-Al crear el Blueprint, Render pide dos valores (`sync: false`):
+Al crear el Blueprint, Render pide estos valores (`sync: false`):
 
 - `FRONTEND_URL`, p. ej. `https://adviento-frontend.onrender.com`
 - `VITE_API_URL`, p. ej. `https://adviento-backend.onrender.com/api`
+- `ADMIN_KEY`, la clave del panel `/admin`
+
+**Pantallas:** `/` calendario, `/ranking` tabla de puntuaciones y `/admin` panel de administración (la clave se guarda en `sessionStorage` de esa pestaña). El rewrite `/* → /index.html` hace que se puedan recargar.
 
 **Evidencias:** las fotos y audios se guardan en PostgreSQL (columna `bytea`), no en disco. No hace falta un Persistent Disk y las evidencias sobreviven a los deploys. El plan free de Render no admite discos, y además el sistema de archivos se borra en cada deploy.
 

@@ -9,6 +9,7 @@ interface Props {
   mascot: MascotState;
   onSwitchUser: () => void;
   onOpenCalendar: () => void;
+  onOpenRanking: () => void;
   onNewStreak: () => void;
 }
 
@@ -19,7 +20,7 @@ const MARKERS = [
   { label: 'Final', at: 24 },
 ];
 
-export function Header({ state, mascot, onSwitchUser, onOpenCalendar, onNewStreak }: Props) {
+export function Header({ state, mascot, onSwitchUser, onOpenCalendar, onOpenRanking, onNewStreak }: Props) {
   const { participant, lights } = state;
   const pct = (lights.on / lights.total) * 100;
 
@@ -31,8 +32,9 @@ export function Header({ state, mascot, onSwitchUser, onOpenCalendar, onNewStrea
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-xl text-plum-800 sm:text-2xl">Hola, {participant.name}</p>
             <button onClick={onSwitchUser} className="text-xs font-bold text-plum-600 underline-offset-2 hover:underline">
-              Cambiar de usuario / cerrar sesión
+              Cerrar sesión / cambiar de usuario
             </button>
+            {participant.email && <p className="truncate text-[11px] font-semibold text-plum-500">{participant.email}</p>}
           </div>
 
           <div className="flex items-center gap-2 text-sm font-extrabold sm:gap-3">
@@ -105,6 +107,12 @@ export function Header({ state, mascot, onSwitchUser, onOpenCalendar, onNewStrea
               ❤️ Nueva racha
             </button>
           )}
+          <button
+            onClick={onOpenRanking}
+            className="rounded-full bg-gold px-4 py-1.5 text-sm font-extrabold text-plum-900 shadow hover:brightness-105"
+          >
+            🏆 Tabla de Puntuaciones
+          </button>
           <button
             onClick={onOpenCalendar}
             className="rounded-full bg-plum-800 px-4 py-1.5 text-sm font-extrabold text-white shadow hover:bg-plum-700"

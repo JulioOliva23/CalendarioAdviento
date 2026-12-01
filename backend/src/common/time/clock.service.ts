@@ -37,6 +37,22 @@ export class ClockService {
     return zonedDate(this.timeZone, this.year, 12, day, 0, 1);
   }
 
+  /** Fecha local (YYYY-MM-DD) e inicio/fin del día de `now` en la zona del calendario. */
+  localDay(now: Date): { date: string; start: Date; end: Date } {
+    const date = new Intl.DateTimeFormat('en-CA', {
+      timeZone: this.timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+    const [y, m, d] = date.split('-').map(Number);
+    return {
+      date,
+      start: zonedDate(this.timeZone, y, m, d),
+      end: zonedDate(this.timeZone, y, m, d + 1),
+    };
+  }
+
   /** El plazo de un día termina cuando abre el siguiente (el 24 cierra el 25 a las 00:01). */
   windowEnd(day: number): Date {
     return zonedDate(this.timeZone, this.year, 12, day + 1, 0, 1);

@@ -38,6 +38,10 @@ services:
       # URL pública del frontend (o varias separadas por coma). Render la pide al crear el Blueprint.
       - key: FRONTEND_URL
         sync: false
+      # Clave del panel /admin (mínimo 8 caracteres). Render la pide al crear el Blueprint;
+      # en un servicio ya creado se añade a mano en Environment.
+      - key: ADMIN_KEY
+        sync: false
 
   # ---------------------------------------------------------------- Frontend
   - type: web
@@ -46,6 +50,7 @@ services:
     rootDir: frontend
     buildCommand: npm install && npm run build
     staticPublishPath: dist
+    # SPA: /ranking y /admin (y cualquier otra ruta) sirven index.html al recargar.
     routes:
       - type: rewrite
         source: /*

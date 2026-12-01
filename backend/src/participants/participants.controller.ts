@@ -9,16 +9,25 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
-import { CreateParticipantDto } from './dto/create-participant.dto';
+import { LoginParticipantDto } from './dto/create-participant.dto';
 import { ParticipantsService } from './participants.service';
 
 @Controller('participants')
 export class ParticipantsController {
   constructor(private readonly participants: ParticipantsService) {}
 
+  /** Ingreso / registro con nombre + correo. */
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  login(@Body() dto: LoginParticipantDto) {
+    return this.participants.login(dto);
+  }
+
+  /** Alias anterior de registro: ahora se comporta igual que /login. */
   @Post()
-  create(@Body() dto: CreateParticipantDto) {
-    return this.participants.create(dto);
+  @HttpCode(HttpStatus.OK)
+  create(@Body() dto: LoginParticipantDto) {
+    return this.participants.login(dto);
   }
 
   @Get(':id')

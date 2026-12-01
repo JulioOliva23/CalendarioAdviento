@@ -13,10 +13,12 @@ import { ShootingStars } from './components/ShootingStars';
 import { Snowfall } from './components/Snowfall';
 import { Title } from './components/Title';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { LeaderboardPage } from './pages/LeaderboardPage';
+import type { Route } from './hooks/useRoute';
 import { useSession } from './hooks/useSession';
 import { useSimulatedClock } from './hooks/useSimulatedClock';
 
-export default function App() {
+export default function App({ route, navigate }: { route: Route; navigate: (to: Route) => void }) {
   const session = useSession();
   const { simulated, setSimulated } = useSimulatedClock();
 
@@ -93,12 +95,23 @@ export default function App() {
     }
   };
 
+  if (route === '/ranking') {
+    return (
+      <LeaderboardPage
+        participantId={activeId}
+        onBack={() => navigate('/')}
+        backLabel={activeId ? 'Volver al calendario' : 'Volver'}
+      />
+    );
+  }
+
   if (!activeId) {
     return (
       <WelcomeScreen
         profiles={session.profiles}
         onSignedIn={session.signIn}
         onForget={session.forget}
+        onOpenRanking={() => navigate('/ranking')}
         onPick={async (id) => {
           try {
             session.signIn(await api.getParticipant(id));
@@ -107,6 +120,24 @@ export default function App() {
             else window.alert((e as Error).message);
           }
         }}
+      />
+    );
+  }
+
+  // Participante registrado antes de que el correo fuera obligatorio: se le pide ahora.
+  if (calendar?.participant.needsEmail) {
+    return (
+      <WelcomeScreen
+        profiles={[]}
+        legacy={{ id: calendar.participant.id, name: calendar.participant.name }}
+        onCancelLegacy={session.signOut}
+        onSignedIn={(p) => {
+          session.signIn(p);
+          if (p.id === activeId) void refresh();
+        }}
+        onForget={session.forget}
+        onOpenRanking={() => navigate('/ranking')}
+        onPick={() => undefined}
       />
     );
   }
@@ -144,6 +175,7 @@ export default function App() {
             mascot={mascot}
             onSwitchUser={session.signOut}
             onOpenCalendar={() => setCalendarOpen(true)}
+            onOpenRanking={() => navigate('/ranking')}
             onNewStreak={() => runAction(() => api.newStreak(activeId))}
           />
           {loadError && (

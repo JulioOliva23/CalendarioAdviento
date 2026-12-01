@@ -26,11 +26,11 @@ model AdventDay {
   @@map("advent_days")
 }
 
-/// Participante del calendario (varios pueden compartir dispositivo).
+/// Participante del calendario. Se identifica por su correo (normalizado: trim + minúsculas).
 model Participant {
   id          String        @id @default(uuid())
   name        String
-  email       String?
+  email       String        @unique
   avatarColor String        @default("#7c3aed")
   lives       Int           @default(3)
   streak      Int           @default(0)

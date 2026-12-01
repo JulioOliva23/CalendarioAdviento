@@ -1,20 +1,25 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Participant } from '@prisma/client';
+import { Participant, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateParticipantDto } from './dto/create-participant.dto';
+import { LoginParticipantDto } from './dto/create-participant.dto';
 
 export const MAX_LIVES = 3;
 
+/** Dominio de los correos de marcador que asignó la migración a participantes sin correo. */
+export const PLACEHOLDER_EMAIL_DOMAIN = '@adviento.invalid';
+export const hasPlaceholderEmail = (email: string) => email.endsWith(PLACEHOLDER_EMAIL_DOMAIN);
+
 export type ParticipantView = Pick<
   Participant,
-  'id' | 'name' | 'email' | 'avatarColor' | 'lives' | 'streak' | 'bestStreak' | 'createdAt'
-> & { maxLives: number };
+  'id' | 'name' | 'avatarColor' | 'lives' | 'streak' | 'bestStreak' | 'createdAt'
+> & { maxLives: number; email: string | null; needsEmail: boolean };
 
 export function toParticipantView(p: Participant): ParticipantView {
   return {
     id: p.id,
     name: p.name,
-    email: p.email,
+    email: hasPlaceholderEmail(p.email) ? null : p.email,
+    needsEmail: hasPlaceholderEmail(p.email),
     avatarColor: p.avatarColor,
     lives: p.lives,
     maxLives: MAX_LIVES,
@@ -28,15 +33,57 @@ export function toParticipantView(p: Participant): ParticipantView {
 export class ParticipantsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateParticipantDto): Promise<ParticipantView> {
-    const participant = await this.prisma.participant.create({
-      data: { name: dto.name, email: dto.email ?? null, avatarColor: dto.avatarColor ?? '#7c3aed' },
+  /**
+   * Ingreso con nombre + correo. Devuelve `created: true` si se registró ahora.
+   * - Correo existente: inicia sesión con ese participante (otro dispositivo, mismo avance).
+   * - Correo nuevo + `claimParticipantId` de un participante sin correo real: le asigna el correo.
+   * - Si no: crea el participante.
+   */
+  async login(dto: LoginParticipantDto): Promise<ParticipantView & { created: boolean }> {
+    const email = dto.email.trim().toLowerCase();
+    const existing = await this.prisma.participant.findUnique({
+      where: { email },
     });
-    return toParticipantView(participant);
+    if (existing) return { ...toParticipantView(existing), created: false };
+
+    if (dto.claimParticipantId) {
+      const legacy = await this.prisma.participant.findUnique({
+        where: { id: dto.claimParticipantId },
+      });
+      if (legacy && hasPlaceholderEmail(legacy.email)) {
+        const updated = await this.prisma.participant.update({
+          where: { id: legacy.id },
+          data: { email, name: dto.name },
+        });
+        return { ...toParticipantView(updated), created: false };
+      }
+    }
+
+    try {
+      const participant = await this.prisma.participant.create({
+        data: {
+          name: dto.name,
+          email,
+          avatarColor: dto.avatarColor ?? '#7c3aed',
+        },
+      });
+      return { ...toParticipantView(participant), created: true };
+    } catch (e) {
+      // Dos ingresos simultáneos con el mismo correo: gana el primero.
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        const winner = await this.prisma.participant.findUniqueOrThrow({
+          where: { email },
+        });
+        return { ...toParticipantView(winner), created: false };
+      }
+      throw e;
+    }
   }
 
   async findOrThrow(id: string): Promise<Participant> {
-    const participant = await this.prisma.participant.findUnique({ where: { id } });
+    const participant = await this.prisma.participant.findUnique({
+      where: { id },
+    });
     if (!participant) throw new NotFoundException('Participante no encontrado');
     return participant;
   }
@@ -48,7 +95,10 @@ export class ParticipantsService {
   /** «Nueva racha»: devuelve las 3 vidas. */
   async newStreak(id: string): Promise<ParticipantView> {
     await this.findOrThrow(id);
-    const updated = await this.prisma.participant.update({ where: { id }, data: { lives: MAX_LIVES } });
+    const updated = await this.prisma.participant.update({
+      where: { id },
+      data: { lives: MAX_LIVES },
+    });
     return toParticipantView(updated);
   }
 

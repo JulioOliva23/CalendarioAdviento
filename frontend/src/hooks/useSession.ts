@@ -6,6 +6,7 @@ import { useLocalStorage } from './useLocalStorage';
 export interface DeviceProfile {
   id: string;
   name: string;
+  email?: string | null;
   avatarColor: string;
 }
 
@@ -17,7 +18,7 @@ export function useSession() {
     (p: Participant) => {
       setProfiles((prev) => [
         ...prev.filter((x) => x.id !== p.id),
-        { id: p.id, name: p.name, avatarColor: p.avatarColor },
+        { id: p.id, name: p.name, email: p.email, avatarColor: p.avatarColor },
       ]);
       setActiveId(p.id);
     },

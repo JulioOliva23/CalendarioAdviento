@@ -5,7 +5,9 @@ export type LockReason = 'TIME' | 'PREVIOUS' | null;
 export interface Participant {
   id: string;
   name: string;
+  /** null si el participante aún no registró su correo (datos anteriores a la migración). */
   email: string | null;
+  needsEmail: boolean;
   avatarColor: string;
   lives: number;
   maxLives: number;
@@ -104,8 +106,81 @@ export interface SubmitEvidencePayload {
   dataUrl?: string;
 }
 
-export interface CreateParticipantPayload {
+export interface LoginPayload {
   name: string;
-  email?: string;
+  email: string;
+  avatarColor?: string;
+  claimParticipantId?: string;
+}
+
+export interface LoginResult extends Participant {
+  created: boolean;
+}
+
+export interface LeaderboardEntry {
+  position: number;
+  name: string;
   avatarColor: string;
+  streak: number;
+  completedDays: number;
+  missedDays: number;
+  lives: number;
+  maxLives: number;
+  isMe: boolean;
+}
+
+export interface Leaderboard {
+  generatedAt: string;
+  total: number;
+  entries: LeaderboardEntry[];
+}
+
+export interface AdminParticipantRow {
+  position: number;
+  id: string;
+  name: string;
+  email: string | null;
+  avatarColor: string;
+  streak: number;
+  bestStreak: number;
+  completedDays: number;
+  missedDays: number;
+  lives: number;
+  maxLives: number;
+  createdAt: string;
+  lastCompletedAt: string | null;
+}
+
+export interface AdminOverview {
+  generatedAt: string;
+  timeZone: string;
+  today: string;
+  totals: {
+    participants: number;
+    evidenceToday: number;
+    activeToday: number;
+    totalEvidence: number;
+    averageStreak: number;
+    maxStreak: number;
+    maxStreakName: string | null;
+  };
+  participants: AdminParticipantRow[];
+}
+
+export interface AdminDay {
+  day: number;
+  icon: string;
+  reference: string | null;
+  challenge: string | null;
+  expectedEvidence: EvidenceType | null;
+  status: DayStatus;
+  unlocksAt: string;
+  verseReadAt: string | null;
+  completedAt: string | null;
+  lifeLostAt: string | null;
+  evidence: Evidence | null;
+}
+
+export interface AdminParticipantDetail extends Omit<AdminParticipantRow, 'position'> {
+  days: AdminDay[];
 }
