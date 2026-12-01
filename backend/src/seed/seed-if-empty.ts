@@ -1,11 +1,11 @@
 import { PrismaClient } from '@prisma/client';
-import { seedAdventDays, syncAdventIcons } from './advent-data';
+import { seedAdventDays, syncAdventContent } from './advent-data';
 
 /**
  * Se ejecuta en cada arranque de producción (`npm run start:prod`).
  * - Tabla vacía: siembra los 24 días.
- * - Tabla con datos: no toca versículos ni retos; sólo sincroniza la imagen (`icon`)
- *   de cada día. Participantes y progreso (DayProgress) nunca se modifican.
+ * - Tabla con datos: sincroniza cita, texto, reto e imagen de cada día con advent-data.ts
+ *   (sólo los que cambiaron). Participantes y progreso (DayProgress) nunca se modifican.
  */
 async function main() {
   const prisma = new PrismaClient();
@@ -16,11 +16,12 @@ async function main() {
       console.log(`[seed] Tabla vacía: se sembraron ${n} días.`);
       return;
     }
-    const updated = await syncAdventIcons(prisma);
+    const { updated, missing } = await syncAdventContent(prisma);
+    if (missing.length) console.log(`[seed] Se crearon los días que faltaban: ${missing.join(', ')}.`);
     console.log(
-      updated > 0
-        ? `[seed] advent_days ya tiene ${count} días; se actualizaron las imágenes de ${updated}.`
-        : `[seed] advent_days ya tiene ${count} días; imágenes al día, no se modifica nada.`,
+      updated.length
+        ? `[seed] Contenido sincronizado en ${updated.length} días: ${updated.join(', ')}.`
+        : `[seed] advent_days ya tiene ${count} días y el contenido está al día; no se modifica nada.`,
     );
   } finally {
     await prisma.$disconnect();
@@ -28,6 +29,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error('[seed] Error al sembrar:', e);
+  console.error('[seed] Error al sincronizar:', e);
   process.exit(1);
 });

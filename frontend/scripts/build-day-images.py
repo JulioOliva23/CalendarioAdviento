@@ -4,8 +4,34 @@ import sys
 from PIL import Image, ImageDraw, ImageFilter
 from collections import deque
 src, dst = (sys.argv[1:3] + ["../AI-CONTEXT/imagenesCal", "public/days"][len(sys.argv[1:3]):])
-# día -> archivo original (por contenido: 26 = árbol del día 1; 1..4 = días 2..5)
-MAP = {1: 26, 2: 1, 3: 2, 4: 3, 5: 4, **{d: d for d in range(6, 25)}, 25: 25}
+# día -> archivo original en AI-CONTEXT/imagenesCal, ordenado según la narración de cada pasaje
+MAP = {
+    1: 1,    # Anunciación (Lc 1:26-29) -> María
+    2: 8,    # "No temas" (Lc 1:30) -> ángel
+    3: 2,    # Llamarás su nombre Jesús -> calcetín
+    4: 14,   # Su reino no tendrá fin -> esfera
+    5: 3,    # La sierva del Señor -> rosario
+    6: 11,   # Decreto de César Augusto -> libro
+    7: 17,   # Todos viajan a su ciudad -> copos de nieve
+    8: 7,    # José y María suben a Belén -> burrito
+    9: 4,    # Se cumple el tiempo -> vela
+    10: 15,  # Lo acuesta en un pesebre -> pesebre
+    11: 18,  # Pastores con sus rebaños -> oveja
+    12: 19,  # La gloria del Señor los rodea -> alas con aureola
+    13: 6,   # Buenas nuevas de gran gozo -> campanas
+    14: 20,  # Os ha nacido un Salvador -> cruz
+    15: 13,  # La señal -> cáliz y pan
+    16: 12,  # Gloria a Dios y paz en la tierra -> paloma
+    17: 9,   # Hallan a María, José y el niño -> sagrada familia
+    18: 24,  # Difunden la noticia -> campanas con lazo
+    19: 21,  # Vuelven glorificando a Dios -> iglesia
+    20: 22,  # Llegan los sabios de oriente -> regalos
+    21: 10,  # Vuelven a ver la estrella -> estrella
+    22: 16,  # Oro, incienso y mirra -> Reyes Magos
+    23: 25,  # Un niño nos es nacido (Is 9:6) -> Jesús con el cordero
+    24: 23,  # De tal manera amó Dios al mundo (Jn 3:16) -> corazón con cruz
+    25: 26,  # Ventana final "¡Feliz Navidad!" -> árbol
+}
 def process(path):
     im = Image.open(path).convert('RGB')
     w, h = im.size

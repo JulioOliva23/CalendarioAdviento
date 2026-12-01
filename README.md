@@ -62,7 +62,7 @@ cd frontend && npm run build && npm run preview
 | --- | --- |
 | `npm run prisma:migrate` | Crea una migración nueva tras cambiar `schema.prisma` (desarrollo) |
 | `npm run db:seed` | Vuelve a cargar los 24 días (es idempotente: actualiza el contenido) |
-| `npm run start:prod` | Producción: `prisma migrate deploy` → si `advent_days` está vacía la siembra; si no, sólo sincroniza la imagen (`icon`) de cada día → `node dist/main` |
+| `npm run start:prod` | Producción: `prisma migrate deploy` → si `advent_days` está vacía la siembra; si no, sincroniza cita, texto, reto e imagen de los días que difieran de `advent-data.ts` (sin tocar participantes ni progreso) → `node dist/main` |
 | `npm run db:reset` | Borra la base, aplica migraciones y ejecuta el seed |
 | `docker compose down -v` | Detiene PostgreSQL y borra sus datos |
 
@@ -161,7 +161,7 @@ En el navegador sólo se guardan los ids de los participantes del dispositivo y 
 
 ### Personalizar
 
-- **Versículos y retos:** edita `advientoData` en `backend/src/seed/advent-data.ts` y ejecuta `npm run db:seed`. En producción el arranque sólo siembra si la tabla está vacía; para actualizar textos ya publicados ejecuta `npm run db:seed` desde la *Shell* del servicio en Render.
+- **Versículos y retos:** edita `advientoData` en `backend/src/seed/advent-data.ts` y ejecuta `npm run db:seed`. En producción no hace falta: cada arranque (`start:prod`) sincroniza los cambios de `advent-data.ts`, así que basta con hacer push.
 - **Imágenes de las ventanas:** viven en `frontend/public/days/1.png` … `24.png` (y `25.png` para la ventana final «¡Feliz Navidad!»). Vite las copia tal cual a `dist/days/`, así que `/days/…` funciona igual en `npm run dev` y en Render. Se generan con fondo transparente desde `AI-CONTEXT/imagenesCal` con `python3 scripts/build-day-images.py` (desde `/frontend`, requiere Pillow); la correspondencia día → archivo está en `MAP` dentro del script. Si una imagen falta, la ventana muestra 🎁.
 - **Mascota:** coloca tus archivos en `frontend/public/mascot/` y pon sus rutas en `frontend/src/components/mascot.config.ts`.
 
