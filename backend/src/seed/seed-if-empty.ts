@@ -1,21 +1,27 @@
 import { PrismaClient } from '@prisma/client';
-import { seedAdventDays } from './advent-data';
+import { seedAdventDays, syncAdventIcons } from './advent-data';
 
 /**
  * Se ejecuta en cada arranque de producción (`npm run start:prod`).
- * Sólo siembra si la tabla advent_days está vacía, así el primer deploy carga los
- * 24 días y los siguientes no tocan el contenido (ni lo duplican).
+ * - Tabla vacía: siembra los 24 días.
+ * - Tabla con datos: no toca versículos ni retos; sólo sincroniza la imagen (`icon`)
+ *   de cada día. Participantes y progreso (DayProgress) nunca se modifican.
  */
 async function main() {
   const prisma = new PrismaClient();
   try {
     const count = await prisma.adventDay.count();
-    if (count > 0) {
-      console.log(`[seed] advent_days ya tiene ${count} días; no se siembra.`);
+    if (count === 0) {
+      const n = await seedAdventDays(prisma);
+      console.log(`[seed] Tabla vacía: se sembraron ${n} días.`);
       return;
     }
-    const n = await seedAdventDays(prisma);
-    console.log(`[seed] Tabla vacía: se sembraron ${n} días.`);
+    const updated = await syncAdventIcons(prisma);
+    console.log(
+      updated > 0
+        ? `[seed] advent_days ya tiene ${count} días; se actualizaron las imágenes de ${updated}.`
+        : `[seed] advent_days ya tiene ${count} días; imágenes al día, no se modifica nada.`,
+    );
   } finally {
     await prisma.$disconnect();
   }

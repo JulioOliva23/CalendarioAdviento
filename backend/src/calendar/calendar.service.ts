@@ -223,7 +223,7 @@ export class CalendarService {
         const content = byDay.get(s.day);
         return {
           day: s.day,
-          icon: content?.icon ?? '🎁',
+          icon: content?.icon ?? `/days/${s.day}.png`,
           evidenceType: content?.evidenceType ?? null,
           status: s.status,
           lockReason: s.lockReason,

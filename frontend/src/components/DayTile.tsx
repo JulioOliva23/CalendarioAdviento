@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import type { DaySummary } from '../api/types';
+import { DayImage } from './DayImage';
 
 const STATUS_LABEL: Record<DaySummary['status'], string> = {
   LOCKED: 'bloqueado',
@@ -31,13 +32,12 @@ export function DayTile({ day, onOpen, index }: { day: DaySummary; onOpen: (d: n
         locked ? 'bg-lilac-400' : '',
       ].join(' ')}
     >
-      <span className="tile-number absolute -left-1.5 -top-3 text-3xl leading-none sm:-top-4 sm:text-4xl">{day.day}</span>
-      <span
-        className={`flex h-full w-full items-center justify-center text-4xl transition sm:text-5xl ${locked ? 'opacity-60 grayscale-[70%]' : 'drop-shadow-[0_2px_2px_rgba(61,26,92,0.35)]'}`}
-        aria-hidden
-      >
-        {day.icon}
-      </span>
+      <span className="tile-number absolute z-10 -left-1.5 -top-3 text-3xl leading-none sm:-top-4 sm:text-4xl">{day.day}</span>
+      <DayImage
+        icon={day.icon}
+        day={day.day}
+        className={`absolute inset-[9%] text-4xl transition duration-300 sm:text-5xl ${locked ? 'opacity-55 grayscale-[75%]' : 'drop-shadow-[0_2px_2px_rgba(61,26,92,0.35)] group-hover:scale-105'}`}
+      />
       {locked && <Badge className="bg-plum-900/80">🔒</Badge>}
       {done && <Badge className="bg-white">✅</Badge>}
       {missed && <Badge className="bg-ember text-white">!</Badge>}

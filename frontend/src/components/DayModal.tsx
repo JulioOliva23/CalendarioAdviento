@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { DayDetail, SubmitEvidencePayload, SubmitResult } from '../api/types';
 import { DATE_TIME, EVIDENCE_LABEL, MONTH_DAY } from '../lib/format';
+import { DayImage } from './DayImage';
 import { AudioEvidence } from './evidence/AudioEvidence';
 import { EvidenceViewer } from './evidence/EvidenceViewer';
 import { PhotoEvidence } from './evidence/PhotoEvidence';
@@ -112,8 +113,13 @@ export function DayModal({ participantId, day, onClose, onSubmitted, onChanged }
             <>
               <div className="flex items-start gap-4">
                 <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-md bg-lilac-400 text-5xl shadow-inner">
-                  <span className="tile-number absolute left-1 top-0 text-3xl">{detail.day}</span>
-                  <span className={detail.canOpen ? '' : 'opacity-40 grayscale'}>{detail.icon}</span>
+                  <DayImage
+                    icon={detail.icon}
+                    day={detail.day}
+                    eager
+                    className={`absolute inset-1.5 ${detail.canOpen ? 'drop-shadow-[0_2px_2px_rgba(61,26,92,0.35)]' : 'opacity-40 grayscale'}`}
+                  />
+                  <span className="tile-number absolute left-1 top-0 z-10 text-3xl">{detail.day}</span>
                 </div>
                 <div className="pt-1">
                   <p className="font-display text-2xl leading-tight text-plum-800">Día {detail.day}</p>

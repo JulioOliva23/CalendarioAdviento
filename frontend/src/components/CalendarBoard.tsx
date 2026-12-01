@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import type { CalendarState } from '../api/types';
+import { DayImage } from './DayImage';
 import { DayTile } from './DayTile';
 import { Snowfall } from './Snowfall';
 import { Title } from './Title';
@@ -49,10 +50,13 @@ export function CalendarBoard({ state, onOpenDay, onClose }: Props) {
               className={`relative flex aspect-square items-center justify-center rounded-[3px] text-center text-[10px] font-extrabold leading-tight sm:text-xs ${state.starLit ? 'bg-gold text-plum-900 shadow-[0_0_24px_rgba(243,195,75,0.9)]' : 'bg-lilac-300 text-plum-800/70'}`}
               aria-label={state.starLit ? '¡Feliz Navidad!' : 'Completa los 24 retos'}
             >
-              <span>
-                <span className="block text-3xl sm:text-4xl">{state.starLit ? '🌟' : '☆'}</span>
-                ¡Feliz Navidad!
-              </span>
+              <DayImage
+                icon="/days/25.png"
+                day={25}
+                fallback={state.starLit ? '🌟' : '☆'}
+                className={`absolute inset-[8%] bottom-[24%] text-3xl transition duration-500 sm:text-4xl ${state.starLit ? 'drop-shadow-[0_2px_4px_rgba(91,42,134,0.45)]' : 'opacity-55 grayscale-[60%]'}`}
+              />
+              <span className="absolute inset-x-0 bottom-[5%]">¡Feliz Navidad!</span>
             </div>
           </div>
         </div>
