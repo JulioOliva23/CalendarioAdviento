@@ -5,7 +5,6 @@ interface Props {
   year: number;
   simulated: string | null;
   serverNow: string | null;
-  enabled: boolean;
   onChange: (iso: string | null) => void;
   onNewStreak: () => void;
   onShootingStar: () => void;
@@ -13,7 +12,7 @@ interface Props {
 }
 
 /** Desplegable discreto para probar bloqueos, evidencias y consumo de vidas. */
-export function DateSimulator({ year, simulated, serverNow, enabled, onChange, onNewStreak, onShootingStar, onReset }: Props) {
+export function DateSimulator({ year, simulated, serverNow, onChange, onNewStreak, onShootingStar, onReset }: Props) {
   const current = simulated ? new Date(simulated) : new Date();
   const [custom, setCustom] = useState(toLocalInput(current));
 
@@ -25,11 +24,9 @@ export function DateSimulator({ year, simulated, serverNow, enabled, onChange, o
         🕒 Simulador de fecha y hora {simulated ? '· activo' : ''}
       </summary>
       <div className="space-y-3 pb-3 pt-2">
-        {!enabled && (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 font-bold text-amber-800">
-            La API tiene la simulación desactivada (ALLOW_TIME_SIMULATION=false); se usará la fecha real.
-          </p>
-        )}
+        <p className="rounded-lg bg-lilac-100 px-3 py-2 text-xs font-bold text-plum-700">
+          El administrador te dio permiso para simular fechas. Lo que hagas con una fecha simulada se guarda en tu avance real.
+        </p>
         <p className="font-semibold">
           Fecha usada: <b>{new Date(serverNow ?? current).toLocaleString('es', { dateStyle: 'full', timeStyle: 'short' })}</b>
           {simulated ? ' (simulada)' : ' (real)'}

@@ -13,6 +13,8 @@ export interface Participant {
   maxLives: number;
   streak: number;
   bestStreak: number;
+  /** Permiso individual para usar el simulador de fecha (lo da el administrador). */
+  canSimulate: boolean;
   createdAt: string;
 }
 
@@ -143,6 +145,7 @@ export interface AdminParticipantRow {
   avatarColor: string;
   streak: number;
   bestStreak: number;
+  canSimulate: boolean;
   completedDays: number;
   missedDays: number;
   lives: number;

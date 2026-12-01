@@ -107,6 +107,25 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<AdminParticipantRow | null>(null);
+  const [toggling, setToggling] = useState<string | null>(null);
+
+  async function toggleSimulation(p: AdminParticipantRow) {
+    setToggling(p.id);
+    setError(null);
+    try {
+      const updated = await adminApi.setSimulation(adminKey, p.id, !p.canSimulate);
+      setData((d) =>
+        d && {
+          ...d,
+          participants: d.participants.map((x) => (x.id === p.id ? { ...x, canSimulate: updated.canSimulate } : x)),
+        },
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setToggling(null);
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -189,7 +208,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
               className="mb-3 w-full rounded-xl border-2 border-lilac-200 bg-lilac-100/40 px-3 py-2 text-sm font-semibold outline-none focus:border-plum-600"
             />
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
+              <table className="w-full min-w-[900px] text-left text-sm">
                 <thead>
                   <tr className="text-xs font-black uppercase tracking-wide text-plum-600">
                     <th className="px-2 py-2">#</th>
@@ -200,6 +219,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                     <th className="px-2 py-2 text-center">⚠️ Perdidos</th>
                     <th className="px-2 py-2 text-center">❤️ Vidas</th>
                     <th className="px-2 py-2">Último reto</th>
+                    <th className="px-2 py-2 text-center">🕒 Simulación</th>
                     <th className="px-2 py-2" />
                   </tr>
                 </thead>
@@ -229,6 +249,28 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                         {p.lives}/{p.maxLives}
                       </td>
                       <td className="px-2 py-2 text-xs">{fmt(p.lastCompletedAt)}</td>
+                      <td className="px-2 py-2 text-center">
+                        <button
+                          role="switch"
+                          aria-checked={p.canSimulate}
+                          aria-label={`Simulación de fecha para ${p.name}`}
+                          disabled={toggling === p.id}
+                          onClick={() => void toggleSimulation(p)}
+                          title={p.canSimulate ? 'Quitar simulación' : 'Activar simulación'}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-1 py-0.5 text-xs font-extrabold disabled:opacity-50"
+                        >
+                          <span
+                            className={`relative h-5 w-9 rounded-full transition-colors ${p.canSimulate ? 'bg-emerald-500' : 'bg-lilac-300'}`}
+                          >
+                            <span
+                              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${p.canSimulate ? 'left-[18px]' : 'left-0.5'}`}
+                            />
+                          </span>
+                          <span className={p.canSimulate ? 'text-emerald-700' : 'text-plum-500'}>
+                            {p.canSimulate ? 'Activada' : 'Desactivada'}
+                          </span>
+                        </button>
+                      </td>
                       <td className="px-2 py-2 text-right">
                         <button
                           onClick={() => setSelected(p)}
@@ -241,7 +283,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                   ))}
                   {rows.length === 0 && (
                     <tr>
-                      <td colSpan={9} className="px-2 py-8 text-center font-bold text-plum-600">
+                      <td colSpan={10} className="px-2 py-8 text-center font-bold text-plum-600">
                         {data.participants.length ? 'Ningún participante coincide con la búsqueda.' : 'Aún no hay participantes.'}
                       </td>
                     </tr>

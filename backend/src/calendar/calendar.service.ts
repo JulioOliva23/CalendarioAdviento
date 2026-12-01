@@ -31,6 +31,22 @@ export class CalendarService {
     private readonly clock: ClockService,
   ) {}
 
+  // ---------------------------------------------------------------- fecha efectiva
+
+  /**
+   * Fecha con la que se evalúa una petición del participante. `X-Simulated-Now` sólo se
+   * respeta si ese participante tiene `canSimulate` (o con ALLOW_TIME_SIMULATION=true en
+   * desarrollo); en cualquier otro caso se usa la fecha real del servidor.
+   */
+  async nowFor(participantId: string, simulated?: string): Promise<Date> {
+    if (!simulated || this.clock.simulationEnabled) return this.clock.resolveNow(simulated);
+    const participant = await this.prisma.participant.findUnique({
+      where: { id: participantId },
+      select: { canSimulate: true },
+    });
+    return this.clock.resolveNow(simulated, participant?.canSimulate === true);
+  }
+
   // ---------------------------------------------------------------- lectura
 
   async getCalendar(participantId: string, now: Date) {

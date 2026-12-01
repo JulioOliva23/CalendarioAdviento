@@ -91,6 +91,12 @@ export const adminApi = {
   overview: (key: string) => request<AdminOverview>('/admin/overview', { headers: { 'X-Admin-Key': key } }),
   participant: (key: string, id: string) =>
     request<AdminParticipantDetail>(`/admin/participants/${id}`, { headers: { 'X-Admin-Key': key } }),
+  setSimulation: (key: string, id: string, canSimulate: boolean) =>
+    request<Participant>(`/admin/participants/${id}/simulation`, {
+      method: 'PATCH',
+      headers: { 'X-Admin-Key': key },
+      body: JSON.stringify({ canSimulate }),
+    }),
   remove: (key: string, id: string) =>
     request<void>(`/admin/participants/${id}`, { method: 'DELETE', headers: { 'X-Admin-Key': key } }),
 };

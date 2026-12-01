@@ -1,4 +1,6 @@
 import {
+  Body,
+  Patch,
   Controller,
   Delete,
   Get,
@@ -12,6 +14,7 @@ import { SimulatedNow } from '../common/decorators/now.decorator';
 import { ClockService } from '../common/time/clock.service';
 import { AdminKeyGuard } from './admin-key.guard';
 import { AdminService } from './admin.service';
+import { SetSimulationDto } from './dto/set-simulation.dto';
 
 /** Panel de administración: todas las rutas exigen la cabecera `x-admin-key`. */
 @Controller('admin')
@@ -36,6 +39,12 @@ export class AdminController {
   @Get('participants/:id')
   participant(@Param('id', ParseUUIDPipe) id: string, @SimulatedNow() simulated?: string) {
     return this.admin.participant(id, this.clock.resolveNow(simulated));
+  }
+
+  /** Activa o desactiva el simulador de fecha de un participante. */
+  @Patch('participants/:id/simulation')
+  setSimulation(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetSimulationDto = {}) {
+    return this.admin.setSimulation(id, dto?.canSimulate);
   }
 
   /** Elimina un participante (p. ej. registros de prueba) junto con su avance. */

@@ -20,7 +20,6 @@ import { useSimulatedClock } from './hooks/useSimulatedClock';
 
 export default function App({ route, navigate }: { route: Route; navigate: (to: Route) => void }) {
   const session = useSession();
-  const { simulated, setSimulated } = useSimulatedClock();
 
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [calendar, setCalendar] = useState<CalendarState | null>(null);
@@ -34,6 +33,9 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
   const requestId = useRef(0);
 
   const { activeId, forget } = session;
+  // El permiso llega con el calendario: hasta entonces es desconocido (null).
+  const canSimulate = calendar && calendar.participant.id === activeId ? calendar.participant.canSimulate : null;
+  const { simulated, setSimulated } = useSimulatedClock(activeId, canSimulate);
 
   const refresh = useCallback(async () => {
     if (!activeId) return;
@@ -188,18 +190,19 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
               onOpenDay={setOpenDay}
               onOpenCalendar={() => setCalendarOpen(true)}
             />
+            {calendar.participant.canSimulate && (
             <div className="px-4">
               <DateSimulator
                 year={config?.year ?? calendar.year}
                 simulated={simulated}
                 serverNow={calendar.now}
-                enabled={config?.simulationEnabled ?? true}
                 onChange={setSimulated}
                 onNewStreak={() => runAction(() => api.newStreak(activeId))}
                 onShootingStar={() => setShootingTrigger((n) => n + 1)}
                 onReset={() => runAction(() => api.resetProgress(activeId))}
               />
             </div>
+            )}
           </main>
         </>
       )}

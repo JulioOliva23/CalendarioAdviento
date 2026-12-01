@@ -23,9 +23,12 @@ export class ClockService {
     this.simulationEnabled = String(config.get('ALLOW_TIME_SIMULATION', 'false')) === 'true';
   }
 
-  /** Hora actual; respeta la cabecera de simulación sólo si está permitida. */
-  resolveNow(simulated?: string): Date {
-    if (this.simulationEnabled && simulated) {
+  /**
+   * Hora actual. La cabecera de simulación sólo se respeta si `allowed` es true
+   * (participante con `canSimulate`) o, como respaldo de desarrollo, con ALLOW_TIME_SIMULATION=true.
+   */
+  resolveNow(simulated?: string, allowed = false): Date {
+    if ((allowed || this.simulationEnabled) && simulated) {
       const parsed = new Date(simulated);
       if (!Number.isNaN(parsed.getTime())) return parsed;
     }

@@ -2,6 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { SimulatedNow } from '../common/decorators/now.decorator';
 import { ClockService } from '../common/time/clock.service';
 import { MAX_LIVES } from '../participants/participants.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { ParticipantStatsService } from '../stats/participant-stats.service';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,14 +17,20 @@ export class LeaderboardController {
   constructor(
     private readonly stats: ParticipantStatsService,
     private readonly clock: ClockService,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Get()
   async leaderboard(@Query('me') me?: string, @SimulatedNow() simulated?: string) {
-    const now = this.clock.resolveNow(simulated);
+    const meId = me && UUID.test(me) ? me : null;
+    const allowed =
+      !!simulated &&
+      !!meId &&
+      (await this.prisma.participant.findUnique({ where: { id: meId }, select: { canSimulate: true } }))
+        ?.canSimulate === true;
+    const now = this.clock.resolveNow(simulated, allowed);
     const sorted = (await this.stats.all(now)).sort(ParticipantStatsService.sort);
     const positions = ParticipantStatsService.rank(sorted);
-    const meId = me && UUID.test(me) ? me : null;
     return {
       generatedAt: now.toISOString(),
       total: sorted.length,

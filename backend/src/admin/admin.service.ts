@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { computeDayStates } from '../calendar/day-rules';
 import { ClockService } from '../common/time/clock.service';
-import { hasPlaceholderEmail, MAX_LIVES } from '../participants/participants.service';
+import { hasPlaceholderEmail, MAX_LIVES, toParticipantView } from '../participants/participants.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ParticipantStats, ParticipantStatsService } from '../stats/participant-stats.service';
 
@@ -92,6 +92,20 @@ export class AdminService {
     };
   }
 
+  /** Activa/desactiva el simulador de fecha de un participante (sin valor: alterna). */
+  async setSimulation(id: string, canSimulate: boolean | undefined) {
+    const current = await this.prisma.participant.findUnique({
+      where: { id },
+      select: { canSimulate: true },
+    });
+    if (!current) throw new NotFoundException('Participante no encontrado');
+    const updated = await this.prisma.participant.update({
+      where: { id },
+      data: { canSimulate: canSimulate ?? !current.canSimulate },
+    });
+    return toParticipantView(updated);
+  }
+
   async remove(id: string): Promise<void> {
     const { count } = await this.prisma.participant.deleteMany({
       where: { id },
@@ -108,6 +122,7 @@ export class AdminService {
       avatarColor: p.avatarColor,
       streak: s.streak,
       bestStreak: p.bestStreak,
+      canSimulate: p.canSimulate,
       completedDays: s.completedDays,
       missedDays: s.missedDays,
       lives: s.lives,

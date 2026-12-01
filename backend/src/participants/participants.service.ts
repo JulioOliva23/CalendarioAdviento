@@ -11,7 +11,7 @@ export const hasPlaceholderEmail = (email: string) => email.endsWith(PLACEHOLDER
 
 export type ParticipantView = Pick<
   Participant,
-  'id' | 'name' | 'avatarColor' | 'lives' | 'streak' | 'bestStreak' | 'createdAt'
+  'id' | 'name' | 'avatarColor' | 'lives' | 'streak' | 'bestStreak' | 'canSimulate' | 'createdAt'
 > & { maxLives: number; email: string | null; needsEmail: boolean };
 
 export function toParticipantView(p: Participant): ParticipantView {
@@ -25,6 +25,7 @@ export function toParticipantView(p: Participant): ParticipantView {
     maxLives: MAX_LIVES,
     streak: p.streak,
     bestStreak: p.bestStreak,
+    canSimulate: p.canSimulate,
     createdAt: p.createdAt,
   };
 }
