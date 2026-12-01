@@ -43,6 +43,9 @@ export class LeaderboardController {
         missedDays: s.missedDays,
         lives: s.lives,
         maxLives: MAX_LIVES,
+        totalCompletionSeconds: s.totalCompletionSeconds,
+        avgCompletionSeconds: s.avgCompletionSeconds,
+        lastCompletedAt: s.lastCompletedAt?.toISOString() ?? null,
         isMe: s.participant.id === meId,
       })),
     };

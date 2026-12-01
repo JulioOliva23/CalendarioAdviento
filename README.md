@@ -108,7 +108,7 @@ prisma/schema.prisma, prisma/seed.ts, prisma/migrations/
 | GET | `/api/health` | Estado de la API y la base de datos |
 | GET | `/api/config` | Año, zona horaria, si se permite simular y la hora efectiva |
 | POST | `/api/participants/login` | Ingreso `{ name, email, avatarColor? }`: si el correo existe devuelve ese participante (otro dispositivo, mismo avance); si no, lo crea. `POST /api/participants` es un alias |
-| GET | `/api/leaderboard` | Ranking público (nombre, racha, retos, perdidos, vidas; sin correos ni ids). `?me=<id>` marca tu fila |
+| GET | `/api/leaderboard` | Ranking público (nombre, racha, retos, perdidos, vidas y tiempo; sin correos ni ids). Orden: racha ↓, retos ↓, perdidos ↑, `totalCompletionSeconds` ↑ (suma de lo que tardó cada reto desde su apertura a las 00:01), registro más antiguo. `?me=<id>` marca tu fila |
 | GET | `/api/admin/overview` | 🔐 Métricas globales y todos los participantes con su correo |
 | GET | `/api/admin/participants/:id` | 🔐 Detalle día por día con las evidencias (texto, foto, audio) |
 | DELETE | `/api/admin/participants/:id` | 🔐 Elimina un participante y su avance |

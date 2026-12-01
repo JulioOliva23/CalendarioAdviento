@@ -128,6 +128,10 @@ export interface LeaderboardEntry {
   missedDays: number;
   lives: number;
   maxLives: number;
+  /** Suma de lo que tardó en cada reto desde su apertura (00:01), en segundos. */
+  totalCompletionSeconds: number;
+  avgCompletionSeconds: number;
+  lastCompletedAt: string | null;
   isMe: boolean;
 }
 
@@ -152,6 +156,8 @@ export interface AdminParticipantRow {
   maxLives: number;
   createdAt: string;
   lastCompletedAt: string | null;
+  totalCompletionSeconds: number;
+  avgCompletionSeconds: number;
 }
 
 export interface AdminOverview {

@@ -12,6 +12,13 @@ export interface ParticipantStats {
   completedDays: number;
   missedDays: number;
   lastCompletedAt: Date | null;
+  /**
+   * Rapidez: suma, en segundos, de lo que tardó en cada reto completado desde su apertura
+   * (00:01 de ese día en CALENDAR_TIMEZONE) hasta `completedAt`. Menos es mejor.
+   */
+  totalCompletionSeconds: number;
+  /** Promedio por reto completado (0 si no completó ninguno). */
+  avgCompletionSeconds: number;
 }
 
 /**
@@ -44,6 +51,11 @@ export class ParticipantStatsService {
       ).length;
       const lives = pending ? Math.max(0, participant.lives - pending) : participant.lives;
       const completed = progress.filter((p) => p.completedAt);
+      // Se calcula con el completedAt ya guardado: no requiere datos nuevos.
+      const totalCompletionSeconds = completed.reduce((sum, p) => {
+        const elapsed = p.completedAt!.getTime() - this.clock.unlockAt(p.day).getTime();
+        return sum + Math.max(0, Math.floor(elapsed / 1000));
+      }, 0);
       return {
         participant,
         streak: pending && lives === 0 ? 0 : participant.streak,
@@ -54,21 +66,30 @@ export class ParticipantStatsService {
           (max, p) => (!max || p.completedAt! > max ? p.completedAt : max),
           null,
         ),
+        totalCompletionSeconds,
+        avgCompletionSeconds: completed.length ? Math.round(totalCompletionSeconds / completed.length) : 0,
       };
     });
   }
 
-  /** Racha ↓, retos completados ↓, días perdidos ↑ (y nombre para desempatar el orden visual). */
+  /**
+   * Orden del ranking:
+   * 1) racha ↓  2) retos completados ↓  3) días perdidos ↑
+   * 4) tiempo acumulado desde la apertura de cada reto ↑ (más rápido arriba)
+   * 5) registro más antiguo (createdAt ↑), sólo para fijar el orden visual de un empate.
+   */
   static sort(a: ParticipantStats, b: ParticipantStats): number {
     return (
       b.streak - a.streak ||
       b.completedDays - a.completedDays ||
       a.missedDays - b.missedDays ||
-      a.participant.name.localeCompare(b.participant.name, 'es')
+      a.totalCompletionSeconds - b.totalCompletionSeconds ||
+      a.participant.createdAt.getTime() - b.participant.createdAt.getTime() ||
+      a.participant.id.localeCompare(b.participant.id)
     );
   }
 
-  /** Posiciones con empates (1, 1, 3…) según los tres criterios del ranking. */
+  /** Posiciones con empates (1, 1, 3…): comparten puesto si coinciden los cuatro criterios. */
   static rank(sorted: ParticipantStats[]): number[] {
     const positions: number[] = [];
     sorted.forEach((s, i) => {
@@ -77,7 +98,8 @@ export class ParticipantStatsService {
         prev &&
         prev.streak === s.streak &&
         prev.completedDays === s.completedDays &&
-        prev.missedDays === s.missedDays;
+        prev.missedDays === s.missedDays &&
+        prev.totalCompletionSeconds === s.totalCompletionSeconds;
       positions.push(tie ? positions[i - 1] : i + 1);
     });
     return positions;

@@ -5,6 +5,7 @@ import type { Leaderboard, LeaderboardEntry } from '../api/types';
 import { Avatar } from '../components/Avatar';
 import { Snowfall } from '../components/Snowfall';
 import { Title } from '../components/Title';
+import { formatDuration } from '../lib/format';
 
 const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 const PODIUM_BG: Record<number, string> = {
@@ -64,7 +65,8 @@ export function LeaderboardPage({ participantId, onBack, backLabel }: Props) {
         <Title compact />
         <h2 className="mt-3 text-center font-display text-2xl text-plum-800 sm:text-3xl">🏆 Tabla de Puntuaciones</h2>
         <p className="mt-1 text-center text-xs font-bold text-plum-600">
-          Orden: días de racha, luego retos cumplidos y, por último, menos días perdidos.
+          Orden: días de racha, retos cumplidos, menos días perdidos y, si empatan, menor ⏱ tiempo
+          acumulado desde la apertura de cada reto (00:01).
         </p>
 
         <motion.div
@@ -101,13 +103,16 @@ function Table({ entries }: { entries: LeaderboardEntry[] }) {
   return (
     <div>
       {/* Encabezado (pantallas medianas en adelante) */}
-      <div className="hidden grid-cols-[3.5rem_1fr_5rem_5rem_6rem_6rem] items-center gap-2 px-3 pb-2 text-xs font-black uppercase tracking-wide text-plum-600 sm:grid">
+      <div className="hidden grid-cols-[3.5rem_1fr_4.5rem_4.5rem_5.5rem_6rem_5.5rem] items-center gap-2 px-3 pb-2 text-xs font-black uppercase tracking-wide text-plum-600 sm:grid">
         <span>#</span>
         <span>Participante</span>
         <span className="text-center">🔥 Racha</span>
         <span className="text-center">✅ Retos</span>
         <span className="text-center">⚠️ Perdidos</span>
         <span className="text-center">❤️ Vidas</span>
+        <span className="text-center" title="Tiempo acumulado desde la apertura (00:01) de cada reto hasta enviar su evidencia">
+          ⏱ Tiempo
+        </span>
       </div>
       <ol className="space-y-2">
         {entries.map((e, i) => (
@@ -117,7 +122,7 @@ function Table({ entries }: { entries: LeaderboardEntry[] }) {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: Math.min(i, 20) * 0.03 }}
             className={[
-              'grid grid-cols-[3rem_1fr] items-center gap-x-2 gap-y-1 rounded-2xl px-3 py-2.5 sm:grid-cols-[3.5rem_1fr_5rem_5rem_6rem_6rem]',
+              'grid grid-cols-[3rem_1fr] items-center gap-x-2 gap-y-1 rounded-2xl px-3 py-2.5 sm:grid-cols-[3.5rem_1fr_4.5rem_4.5rem_5.5rem_6rem_5.5rem]',
               PODIUM_BG[e.position] ?? 'bg-lilac-100/70',
               e.isMe ? 'outline outline-2 outline-offset-2 outline-magenta' : '',
             ].join(' ')}
@@ -140,6 +145,7 @@ function Table({ entries }: { entries: LeaderboardEntry[] }) {
               <Chip>
                 ❤️ {e.lives}/{e.maxLives}
               </Chip>
+              {e.completedDays > 0 && <Chip title={timeTitle(e)}>⏱ {formatDuration(e.totalCompletionSeconds)}</Chip>}
             </span>
             <Cell strong>{e.streak}</Cell>
             <Cell>{e.completedDays}</Cell>
@@ -150,6 +156,18 @@ function Table({ entries }: { entries: LeaderboardEntry[] }) {
                   ❤️
                 </span>
               ))}
+            </span>
+            <span className="hidden text-center sm:block" title={timeTitle(e)}>
+              {e.completedDays > 0 ? (
+                <>
+                  <span className="block font-extrabold text-plum-900">{formatDuration(e.totalCompletionSeconds)}</span>
+                  <span className="block text-[10px] font-bold text-plum-600">
+                    ~{formatDuration(e.avgCompletionSeconds)} / reto
+                  </span>
+                </>
+              ) : (
+                <span className="font-bold text-plum-400">—</span>
+              )}
             </span>
           </motion.li>
         ))}
@@ -166,6 +184,18 @@ function Cell({ children, strong }: { children: React.ReactNode; strong?: boolea
   );
 }
 
-function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full bg-white/80 px-2 py-0.5">{children}</span>;
+function Chip({ children, title }: { children: React.ReactNode; title?: string }) {
+  return (
+    <span title={title} className="rounded-full bg-white/80 px-2 py-0.5">
+      {children}
+    </span>
+  );
+}
+
+function timeTitle(e: LeaderboardEntry): string {
+  if (!e.completedDays) return 'Aún no completó retos';
+  const last = e.lastCompletedAt
+    ? new Date(e.lastCompletedAt).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    : '—';
+  return `Tiempo acumulado desde la apertura (00:01) de cada reto: ${formatDuration(e.totalCompletionSeconds)} · promedio ${formatDuration(e.avgCompletionSeconds)} por reto · último reto: ${last}`;
 }

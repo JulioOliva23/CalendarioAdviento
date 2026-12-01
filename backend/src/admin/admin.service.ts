@@ -129,6 +129,8 @@ export class AdminService {
       maxLives: MAX_LIVES,
       createdAt: p.createdAt.toISOString(),
       lastCompletedAt: s.lastCompletedAt?.toISOString() ?? null,
+      totalCompletionSeconds: s.totalCompletionSeconds,
+      avgCompletionSeconds: s.avgCompletionSeconds,
     };
   }
 }
