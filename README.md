@@ -157,7 +157,7 @@ components/
   CalendarBoard        cuadrícula morada de la referencia (DayTile × 24 y una ventana final decorativa)
   DayModal             tarjeta del día con animación de puerta → reto → evidencia (Text/Photo/AudioEvidence)
   Celebration          confeti, contador de racha animado y aviso de vida perdida (LifeAlert)
-  Mascot               mascota con estados idle, celebrating y warning; se reemplaza en mascot.config.ts
+  Mascot               Piri: respira y se balancea, salta/tiembla según el ánimo, inclinación 2.5D y burbuja de diálogo
   DateSimulator        atajos de fecha, Nueva racha, estrella fugaz y reinicio
   ShootingStars, Snowfall, Title
 ```
@@ -168,7 +168,7 @@ En el navegador sólo se guardan los ids de los participantes del dispositivo y 
 
 - **Versículos y retos:** edita `advientoData` en `backend/src/seed/advent-data.ts` y ejecuta `npm run db:seed`. En producción no hace falta: cada arranque (`start:prod`) sincroniza los cambios de `advent-data.ts`, así que basta con hacer push.
 - **Imágenes de las ventanas:** viven en `frontend/public/days/1.png` … `24.png` (y `25.png` para la ventana final «¡Feliz Navidad!»). Vite las copia tal cual a `dist/days/`, así que `/days/…` funciona igual en `npm run dev` y en Render. Se generan con fondo transparente desde `AI-CONTEXT/imagenesCal` con `python3 scripts/build-day-images.py` (desde `/frontend`, requiere Pillow); la correspondencia día → archivo está en `MAP` dentro del script. Si una imagen falta, la ventana muestra 🎁.
-- **Mascota:** coloca tus archivos en `frontend/public/mascot/` y pon sus rutas en `frontend/src/components/mascot.config.ts`.
+- **Mascota (Piri):** las 15 expresiones están en `frontend/public/mascot/*.webp` (generadas desde `AI-CONTEXT/piri` con `python3 scripts/build-mascot.py`, desde `/frontend`). En `frontend/src/components/mascot.config.ts` se elige qué pose y animación usa cada estado (`MOODS`), qué poses pone al tocarla (`TAP_POSES`) y sus frases (`mascotLines`).
 
 ## Despliegue en Render
 

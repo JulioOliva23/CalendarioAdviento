@@ -7,7 +7,8 @@ import { Celebration, LifeAlert } from './components/Celebration';
 import { DateSimulator } from './components/DateSimulator';
 import { DayModal } from './components/DayModal';
 import { Header } from './components/Header';
-import type { MascotState } from './components/mascot.config';
+import { Mascot } from './components/Mascot';
+import { moodFromCalendar, type MascotContext, type MascotState } from './components/mascot.config';
 import { Scene } from './components/scene/Scene';
 import { ShootingStars } from './components/ShootingStars';
 import { Snowfall } from './components/Snowfall';
@@ -42,11 +43,12 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
     const id = ++requestId.current;
     try {
       const state = await api.calendar(activeId);
+      // Sólo mostramos el aviso cuando el servidor informa de días recién perdidos. El servidor
+      // lo informa una única vez, así que no se descarta aunque llegue otra respuesta más nueva.
+      if (state.events.missedDays.length > 0) setAlert(state.events);
       if (id !== requestId.current) return;
       setCalendar(state);
       setLoadError(null);
-      // Sólo mostramos el aviso cuando el servidor informa de días recién perdidos.
-      if (state.events.missedDays.length > 0) setAlert(state.events);
     } catch (e) {
       if (id !== requestId.current) return;
       if (e instanceof ApiError && e.status === 404) {
@@ -144,7 +146,16 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
     );
   }
 
-  const mascot: MascotState = celebration ? 'celebrating' : alert ? 'warning' : 'idle';
+  // Ánimo de Piri: reacciona primero a lo que acaba de pasar y luego al estado del calendario.
+  const base = calendar ? moodFromCalendar(calendar) : null;
+  const mascotCtx: MascotContext = { ...base?.ctx, streak: celebration?.events.streak ?? base?.ctx.streak };
+  const mascot: MascotState = celebration
+    ? 'celebrating'
+    : alert
+      ? calendar?.participant.lives === 0
+        ? 'crying'
+        : 'sad'
+      : (base?.mood ?? 'idle');
 
   return (
     <div className="snow-bg relative min-h-screen overflow-x-hidden pb-10">
@@ -174,7 +185,6 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
         <>
           <Header
             state={calendar}
-            mascot={mascot}
             onSwitchUser={session.signOut}
             onOpenCalendar={() => setCalendarOpen(true)}
             onOpenRanking={() => navigate('/ranking')}
@@ -183,7 +193,15 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
           {loadError && (
             <p className="mx-auto mt-3 max-w-5xl rounded-xl bg-rose-50 px-4 py-2 text-sm font-bold text-rose-700">{loadError}</p>
           )}
-          <main className="relative z-10 mt-4">
+          <Mascot
+            state={mascot}
+            context={mascotCtx}
+            bubble="right"
+            sizeClass="h-[72px] w-[72px] sm:h-24 sm:w-24"
+            className="relative z-20 mx-auto mt-3 w-full max-w-5xl px-4"
+            bubbleClassName="max-w-md flex-1 sm:flex-none"
+          />
+          <main className="relative z-10 mt-2">
             <Scene
               state={calendar}
               flashDay={flashDay}
@@ -209,7 +227,14 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
 
       <AnimatePresence>
         {calendar && calendarOpen && (
-          <CalendarBoard key="board" state={calendar} onOpenDay={setOpenDay} onClose={() => setCalendarOpen(false)} />
+          <CalendarBoard
+            key="board"
+            state={calendar}
+            mascot={mascot}
+            mascotContext={mascotCtx}
+            onOpenDay={setOpenDay}
+            onClose={() => setCalendarOpen(false)}
+          />
         )}
       </AnimatePresence>
       <AnimatePresence>

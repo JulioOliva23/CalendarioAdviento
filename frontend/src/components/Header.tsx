@@ -1,12 +1,9 @@
 import { motion } from 'framer-motion';
 import type { CalendarState } from '../api/types';
 import { Avatar } from './Avatar';
-import { Mascot } from './Mascot';
-import type { MascotState } from './mascot.config';
 
 interface Props {
   state: CalendarState;
-  mascot: MascotState;
   onSwitchUser: () => void;
   onOpenCalendar: () => void;
   onOpenRanking: () => void;
@@ -20,7 +17,7 @@ const MARKERS = [
   { label: 'Final', at: 24 },
 ];
 
-export function Header({ state, mascot, onSwitchUser, onOpenCalendar, onOpenRanking, onNewStreak }: Props) {
+export function Header({ state, onSwitchUser, onOpenCalendar, onOpenRanking, onNewStreak }: Props) {
   const { participant, lights } = state;
   const pct = (lights.on / lights.total) * 100;
 
@@ -37,7 +34,7 @@ export function Header({ state, mascot, onSwitchUser, onOpenCalendar, onOpenRank
             {participant.email && <p className="truncate text-[11px] font-semibold text-plum-500">{participant.email}</p>}
           </div>
 
-          <div className="flex items-center gap-2 text-sm font-extrabold sm:gap-3">
+          <div className="flex w-full flex-wrap items-center gap-2 text-sm font-extrabold sm:w-auto sm:gap-3">
             <Stat title="Racha">
               <span aria-hidden>🔥</span>
               <motion.span key={participant.streak} initial={{ scale: 1.8, color: '#ea580c' }} animate={{ scale: 1, color: '#3d1a5c' }}>
@@ -65,7 +62,6 @@ export function Header({ state, mascot, onSwitchUser, onOpenCalendar, onOpenRank
               {lights.on}/{lights.total}
             </Stat>
           </div>
-          <Mascot state={mascot} size={52} />
         </div>
 
         <div className="mt-4">

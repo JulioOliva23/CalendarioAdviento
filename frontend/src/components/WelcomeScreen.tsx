@@ -62,14 +62,18 @@ export function WelcomeScreen({ profiles, onSignedIn, onPick, onForget, onOpenRa
           animate={{ opacity: 1, y: 0 }}
           className="mt-6 rounded-3xl bg-white/90 p-6 shadow-xl shadow-plum-900/10 ring-1 ring-lilac-200"
         >
-          <div className="flex items-center gap-3">
-            <Mascot state="idle" size={56} />
-            <p className="text-sm font-semibold text-plum-800">
-              {legacy
+          <Mascot
+            state={legacy ? 'happy' : 'welcoming'}
+            context={{ name: legacy?.name }}
+            message={
+              legacy
                 ? `¡Hola, ${legacy.name}! Ahora entramos con correo: escríbelo para guardar tu avance y poder entrar desde cualquier dispositivo.`
-                : '¡Bienvenido! Entra con tu nombre y tu correo. Si ya te registraste, usa el mismo correo y recuperarás tu racha y tus retos.'}
-            </p>
-          </div>
+                : undefined
+            }
+            bubble="right"
+            sizeClass="h-20 w-20"
+            bubbleClassName="flex-1"
+          />
 
           <form onSubmit={submit} className="mt-5 space-y-4">
             <label className="block">

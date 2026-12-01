@@ -31,7 +31,13 @@ export function Celebration({ result, onClose }: { result: SubmitResult; onClose
 
   return (
     <Overlay onClose={onClose}>
-      <Mascot state="celebrating" size={96} className="mx-auto" />
+      <Mascot
+        state={events.allCompleted ? 'love' : events.weekLit || events.streak >= 3 ? 'streak' : 'celebrating'}
+        context={{ streak: events.streak, lightsOn: events.lightsOn }}
+        bubble="top"
+        sizeClass="h-28 w-28"
+        className="mx-auto"
+      />
       <p className="mt-2 font-display text-3xl text-plum-800">
         {events.allCompleted ? '¡Completaste el Adviento!' : '¡Luz encendida!'}
       </p>
@@ -61,7 +67,13 @@ export function LifeAlert({ livesLost, streakReset, missedDays, lives, onClose }
 }) {
   return (
     <Overlay onClose={onClose}>
-      <Mascot state="warning" size={90} className="mx-auto" />
+      <Mascot
+        state={lives === 0 || streakReset ? 'crying' : 'sad'}
+        context={{ lives }}
+        bubble="top"
+        sizeClass="h-28 w-28"
+        className="mx-auto"
+      />
       <p className="mt-2 font-display text-2xl text-plum-800">
         {streakReset ? '¡Tu racha volvió a 0!' : livesLost > 0 ? `Perdiste ${livesLost === 1 ? 'una vida' : `${livesLost} vidas`}` : 'Días sin reto'}
       </p>

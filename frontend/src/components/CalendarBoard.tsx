@@ -1,18 +1,22 @@
 import { motion } from 'framer-motion';
 import type { CalendarState } from '../api/types';
 import { DayImage } from './DayImage';
+import { Mascot } from './Mascot';
+import type { MascotContext, MascotState } from './mascot.config';
 import { DayTile } from './DayTile';
 import { Snowfall } from './Snowfall';
 import { Title } from './Title';
 
 interface Props {
   state: CalendarState;
+  mascot: MascotState;
+  mascotContext: MascotContext;
   onOpenDay: (day: number) => void;
   onClose: () => void;
 }
 
 /** Cuadrícula morada de 24 días (réplica de la referencia). */
-export function CalendarBoard({ state, onOpenDay, onClose }: Props) {
+export function CalendarBoard({ state, mascot, mascotContext, onOpenDay, onClose }: Props) {
   return (
     <motion.div
       className="snow-bg fixed inset-0 z-40 overflow-y-auto"
@@ -39,8 +43,16 @@ export function CalendarBoard({ state, onOpenDay, onClose }: Props) {
         <div className="pt-6">
           <Title />
         </div>
+        <Mascot
+          state={mascot}
+          context={mascotContext}
+          bubble="right"
+          sizeClass="h-16 w-16 sm:h-20 sm:w-20"
+          className="mt-3"
+          bubbleClassName="flex-1"
+        />
 
-        <div className="mt-6 bg-white/75 p-4 shadow-[0_6px_30px_rgba(91,42,134,0.12)] sm:p-6">
+        <div className="mt-3 bg-white/75 p-4 shadow-[0_6px_30px_rgba(91,42,134,0.12)] sm:p-6">
           <div className="grid grid-cols-5 gap-x-3 gap-y-6 pt-3 sm:gap-x-5 sm:gap-y-8">
             {state.days.map((d, i) => (
               <DayTile key={d.day} day={d} index={i} onOpen={onOpenDay} />
