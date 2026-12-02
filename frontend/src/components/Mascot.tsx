@@ -15,7 +15,9 @@ import {
   MOODS,
   POSES,
   TAP_POSES,
+  lineText,
   type MascotContext,
+  type MascotLine,
   type MascotState,
   type Pose,
   type Reaction,
@@ -169,7 +171,8 @@ export function Mascot({
   }
 
   const src = POSES[tapPose ?? mood.pose];
-  const text = spamLine ?? message ?? lines[lineIndex % lines.length];
+  const line: MascotLine = spamLine ?? message ?? lines[lineIndex % lines.length];
+  const text = lineText(line);
 
   const figure = (
     <button
@@ -241,24 +244,32 @@ export function Mascot({
       className={`flex ${bubble === 'top' ? 'flex-col-reverse items-center' : 'items-end'} gap-2 ${className}`}
     >
       {figure}
-      <SpeechBubble side={bubble} text={text} className={bubbleClassName} />
+      <SpeechBubble side={bubble} line={line} className={bubbleClassName} />
     </div>
   );
 }
 
-function SpeechBubble({ side, text, className }: { side: 'right' | 'top'; text: string; className: string }) {
+function SpeechBubble({ side, line, className }: { side: 'right' | 'top'; line: MascotLine; className: string }) {
+  const isQuote = typeof line !== 'string';
   return (
     <div className={`relative min-w-0 ${side === 'right' ? 'mb-3' : ''} ${className}`} aria-live="polite">
       <AnimatePresence mode="wait" initial={false}>
         <motion.p
-          key={text}
+          key={lineText(line)}
           initial={{ opacity: 0, scale: 0.85, y: 6 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: -4 }}
           transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-          className={`relative rounded-2xl bg-white px-3.5 py-2 text-sm font-bold leading-snug text-plum-900 shadow-md ring-2 ring-lilac-200 ${side === 'right' ? 'origin-bottom-left' : 'origin-bottom'}`}
+          className={`relative whitespace-normal break-words rounded-2xl bg-white px-3.5 py-2 text-sm font-bold leading-snug text-plum-900 shadow-md ring-2 ring-lilac-200 ${side === 'right' ? 'origin-bottom-left' : 'origin-bottom'}`}
         >
-          {text}
+          {isQuote ? (
+            <>
+              <span className="block font-semibold italic text-plum-900">«{line.quote}»</span>
+              <span className="mt-1 block text-right text-xs font-extrabold not-italic text-magenta">— {line.author}</span>
+            </>
+          ) : (
+            line
+          )}
           {/* Colita de la burbuja */}
           <span
             aria-hidden

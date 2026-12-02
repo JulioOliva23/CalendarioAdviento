@@ -69,6 +69,73 @@ export const TAP_POSES: Record<MascotState, Pose[]> = {
   sleeping: ['sorprendida', 'confundida', 'dormida'],
 };
 
+/** Citas de santos que Piri comparte al completar un reto (y al tocarla en esos estados). */
+export const SAINT_QUOTES: readonly SaintQuote[] = [
+  { quote: 'Temamos que pase el Señor. No que pase de largo, sino que pase sin que lo notemos', author: 'San Agustín' },
+  {
+    quote:
+      'El tiempo de Adviento es el tiempo en que se prepara el camino para la venida del Señor; debemos purificar nuestros corazones y disponernos a recibirlo con alegría y humildad',
+    author: 'San Bernardo de Claraval',
+  },
+  {
+    quote: 'El Adviento es un tiempo de esperanza: nos invita a levantar la mirada y a abrir el corazón a Dios que viene a nuestro encuentro',
+    author: 'San Juan Pablo II',
+  },
+  { quote: 'Comencemos, hermanos, a servir a Dios, porque hasta ahora poco o nada hemos progresado', author: 'San Francisco de Asís' },
+  {
+    quote:
+      'La Navidad será Navidad cada vez que hagamos sonreír a alguien, cada vez que tendamos la mano para ayudar, cada vez que perdonemos',
+    author: 'Santa Teresa de Calcuta',
+  },
+  { quote: 'Cristo es nuestro Adviento: si lo recibimos en el alma, prepara nuestra morada y trae consigo la paz', author: 'San Ambrosio' },
+  {
+    quote:
+      'En estos días de preparación para la Navidad, procuremos vivir con más finura de alma, cuidando los pequeños detalles de caridad con los que nos rodean',
+    author: 'San Josemaría Escrivá',
+  },
+  { quote: 'En la tarde te examinarán en el amor', author: 'San Juan de la Cruz' },
+];
+
+export interface SaintQuote {
+  quote: string;
+  author: string;
+}
+
+/** Una frase de Piri: texto simple o una cita con su autor. */
+export type MascotLine = string | SaintQuote;
+
+export const lineText = (line: MascotLine) => (typeof line === 'string' ? line : `«${line.quote}», ${line.author}`);
+
+const QUOTE_KEY = 'adviento.piriQuote';
+
+/** Posición actual en la rotación de citas (se guarda en el navegador). */
+export function currentQuoteOffset(): number {
+  try {
+    return Math.abs(Number(localStorage.getItem(QUOTE_KEY)) || 0) % SAINT_QUOTES.length;
+  } catch {
+    return 0;
+  }
+}
+
+/** Siguiente cita de la rotación (sin guardar todavía). */
+export function peekNextQuoteOffset(): number {
+  return (currentQuoteOffset() + 1) % SAINT_QUOTES.length;
+}
+
+/** Guarda la posición de la rotación: cada reto completado muestra la siguiente cita. */
+export function saveQuoteOffset(offset: number): void {
+  try {
+    localStorage.setItem(QUOTE_KEY, String(offset % SAINT_QUOTES.length));
+  } catch {
+    /* sin almacenamiento: la rotación vuelve a empezar */
+  }
+}
+
+/** Las 8 citas empezando por `offset` (tocar a Piri avanza a la siguiente). */
+function quotesFrom(offset = currentQuoteOffset()): SaintQuote[] {
+  return SAINT_QUOTES.map((_, i) => SAINT_QUOTES[(offset + i) % SAINT_QUOTES.length]);
+}
+
 export interface MascotContext {
   name?: string;
   streak?: number;
@@ -78,13 +145,15 @@ export interface MascotContext {
   availableDay?: number | null;
   /** Día perdido que aún se puede completar. */
   missedDay?: number | null;
+  /** Cita con la que empieza la rotación (la celebración avanza una por reto). */
+  quoteOffset?: number;
 }
 
 const first = (name?: string) => name?.trim().split(/\s+/)[0] ?? '';
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Frases de Piri. Al tocarla avanza a la siguiente. */
-export function mascotLines(mood: MascotState, ctx: MascotContext = {}): string[] {
+export function mascotLines(mood: MascotState, ctx: MascotContext = {}): MascotLine[] {
   const name = first(ctx.name);
   const hi = name ? `, ${name}` : '';
   const streak = ctx.streak ?? 0;
@@ -114,22 +183,24 @@ export function mascotLines(mood: MascotState, ctx: MascotContext = {}): string[
             '¡Prepara el corazón: Jesús viene! ✨',
           ];
     case 'celebrating':
+      // Al completar un reto Piri comparte una cita; al tocarla pasa a la siguiente.
       return [
+        ...quotesFrom(ctx.quoteOffset),
         streak > 1 ? `¡${streak} días seguidos! ¡Eres una lucecita imparable! 🔥` : '¡Primera luz encendida! ¡Así se empieza! 🔥',
-        '¡Bee-e-e-e! ¡Qué alegría! 🎉',
-        '¡Una luz más en el árbol! Cada reto acerca la Navidad. 🎄',
       ];
     case 'streak':
       return [
         `¡Racha de ${plural(streak, 'día', 'días')}! ¡Piri está orgullosa! 🕯️`,
         '¡Una semana completa encendida! El árbol brilla más alto. ✨',
         '¡Sigue así y llegaremos juntos a la estrella! ⭐',
+        ...quotesFrom(ctx.quoteOffset),
       ];
     case 'love':
       return [
         '¡Completaste los 24 días! ¡La estrella brilla por ti! 🌟',
         'Gracias por caminar este Adviento conmigo. ❤️',
         '¡Feliz Navidad! Jesús nació para ti. 👶✨',
+        ...quotesFrom(ctx.quoteOffset),
       ];
     case 'worried':
       return [
@@ -152,11 +223,12 @@ export function mascotLines(mood: MascotState, ctx: MascotContext = {}): string[
         'Dios nos da nuevas oportunidades cada mañana. 🌅',
       ];
     case 'sleeping':
+      // Ya cumplió el reto del día: entre sueños, Piri repasa las citas de los santos.
       return lights > 0
         ? [
             'Zzz… ya cumpliste por hoy. El siguiente día se abre a las 00:01. 🌙',
+            ...quotesFrom(ctx.quoteOffset),
             `Zzz… ${plural(lights, 'luz', 'luces')} encendidas… qué bonito brilla el árbol… ✨`,
-            'Shhh… Piri está soñando con la Navidad. 💤',
           ]
         : [
             'Zzz… despiértame el 1 de diciembre a las 00:01, cuando se abra el primer día. 🕯️',

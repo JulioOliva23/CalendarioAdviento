@@ -1,8 +1,9 @@
 import confetti from 'canvas-confetti';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { SubmitResult } from '../api/types';
 import { Mascot } from './Mascot';
+import { peekNextQuoteOffset, saveQuoteOffset } from './mascot.config';
 
 const WEEK_TEXT: Record<string, string> = {
   week1: '¡Semana 1 completa! Se encendió la primera altura del árbol.',
@@ -14,6 +15,10 @@ export function Celebration({ result, onClose }: { result: SubmitResult; onClose
   const { events } = result;
   const count = useMotionValue(Math.max(0, events.streak - 1));
   const rounded = useTransform(count, (v) => Math.round(v));
+  // Cada reto completado avanza a la siguiente cita de los santos.
+  // (se calcula sin efectos secundarios y se guarda en un efecto idempotente).
+  const [quoteOffset] = useState(peekNextQuoteOffset);
+  useEffect(() => saveQuoteOffset(quoteOffset), [quoteOffset]);
 
   useEffect(() => {
     const controls = animate(count, events.streak, { duration: 1.2, delay: 0.3, ease: 'easeOut' });
@@ -33,7 +38,7 @@ export function Celebration({ result, onClose }: { result: SubmitResult; onClose
     <Overlay onClose={onClose}>
       <Mascot
         state={events.allCompleted ? 'love' : events.weekLit || events.streak >= 3 ? 'streak' : 'celebrating'}
-        context={{ streak: events.streak, lightsOn: events.lightsOn }}
+        context={{ streak: events.streak, lightsOn: events.lightsOn, quoteOffset }}
         bubble="top"
         sizeClass="h-28 w-28"
         className="mx-auto"
