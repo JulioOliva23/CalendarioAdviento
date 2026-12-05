@@ -6,6 +6,7 @@ import { DATE_TIME, EVIDENCE_LABEL, MONTH_DAY } from '../lib/format';
 import { DayImage } from './DayImage';
 import { AudioEvidence } from './evidence/AudioEvidence';
 import { EvidenceViewer } from './evidence/EvidenceViewer';
+import { LinkifiedText } from './LinkifiedText';
 import { PhotoEvidence } from './evidence/PhotoEvidence';
 import { TextEvidence } from './evidence/TextEvidence';
 
@@ -163,7 +164,9 @@ export function DayModal({ participantId, day, onClose, onSubmitted, onChanged }
                       <>
                         <div className="rounded-2xl bg-white/80 p-4">
                           <p className="text-xs font-black uppercase tracking-wide text-plum-600">Reto del día</p>
-                          <p className="mt-1 font-semibold text-plum-900">{detail.content?.challenge}</p>
+                          <p className="mt-1 font-semibold text-plum-900">
+                            <LinkifiedText text={detail.content?.challenge ?? ''} />
+                          </p>
                         </div>
                         <EvidenceViewer evidence={detail.evidence} />
                       </>
@@ -186,7 +189,9 @@ export function DayModal({ participantId, day, onClose, onSubmitted, onChanged }
                           {EVIDENCE_LABEL[detail.evidenceType]}
                         </span>
                       </div>
-                      <p className="mt-1 text-lg font-bold text-plum-900">{detail.content?.challenge}</p>
+                      <p className="mt-1 text-lg font-bold text-plum-900">
+                        <LinkifiedText text={detail.content?.challenge ?? ''} />
+                      </p>
                     </div>
                     {detail.evidenceType === 'TEXT' && <TextEvidence busy={busy} onSubmit={submit} />}
                     {detail.evidenceType === 'PHOTO' && <PhotoEvidence busy={busy} onSubmit={submit} />}

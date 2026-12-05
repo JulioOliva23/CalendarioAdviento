@@ -50,7 +50,7 @@ export const advientoData: {
     e: 'PHOTO',
     r: 'Lucas 1:38',
     v: 'María responde con humildad y obediencia aceptando ser la sierva del Señor y pidiendo que se cumpla en ella todo lo anunciado.',
-    c: 'Enciende una vela en familia y comparte la foto.',
+    c: 'Reza un rosario o un denario; manda una foto si asististe al rosario de hombres o un screenshot al terminar el rosario de la página: https://mirosarioaunclick.netlify.app/',
   },
   {
     i: dayImage(6),

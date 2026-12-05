@@ -4,6 +4,7 @@ import { adminApi, ApiError } from '../api/client';
 import type { AdminDay, AdminOverview, AdminParticipantDetail, AdminParticipantRow } from '../api/types';
 import { Avatar } from '../components/Avatar';
 import { DayImage } from '../components/DayImage';
+import { LinkifiedText } from '../components/LinkifiedText';
 import { EVIDENCE_LABEL } from '../lib/format';
 
 const KEY_STORAGE = 'adviento.adminKey';
@@ -441,7 +442,11 @@ function ParticipantModal({
                       </span>
                     )}
                   </div>
-                  {d.challenge && <p className="mt-1 text-xs font-semibold text-plum-700">{d.challenge}</p>}
+                  {d.challenge && (
+                    <p className="mt-1 text-xs font-semibold text-plum-700">
+                      <LinkifiedText text={d.challenge} />
+                    </p>
+                  )}
                   <p className="mt-0.5 text-[11px] font-bold text-plum-500">
                     Leído: {fmt(d.verseReadAt)} · Enviado: {fmt(d.completedAt)}
                   </p>
