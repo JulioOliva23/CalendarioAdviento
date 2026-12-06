@@ -211,6 +211,72 @@ export async function seedAdventDays(prisma: PrismaClient): Promise<number> {
 }
 
 /**
+ * Días cuyo tipo de evidencia se FUERZA en cada arranque, aunque ya haya evidencias enviadas
+ * (la salvaguarda normal no cambia el tipo de un día con evidencias).
+ * TEMPORAL: el día 6 pasó de AUDIO a PHOTO el mismo 6 de diciembre. Cuando ya no haga falta,
+ * deja este objeto vacío ({}).
+ */
+export const FORCED_EVIDENCE_TYPES: Partial<Record<number, EvidenceType>> = { 6: 'PHOTO' };
+
+export interface ForcedDayResult {
+  day: number;
+  type: EvidenceType;
+  typeChanged: boolean;
+  /** Participantes cuya evidencia de otro tipo se limpió para que puedan reenviarla. */
+  cleared: { participant: string; previousType: EvidenceType | null }[];
+}
+
+/**
+ * Aplica FORCED_EVIDENCE_TYPES. Para cada día forzado:
+ * - pone `evidenceType` en el tipo indicado;
+ * - limpia SÓLO las evidencias de ese día con otro tipo (el versículo leído se conserva) y
+ *   descuenta el punto de racha que dieron, para que no se cuente dos veces al reenviarla.
+ * No toca otros días, ni vidas, ni participantes. Idempotente: si ya está todo bien, no escribe.
+ */
+export async function enforceForcedEvidenceTypes(prisma: PrismaClient): Promise<ForcedDayResult[]> {
+  const results: ForcedDayResult[] = [];
+  for (const [dayKey, type] of Object.entries(FORCED_EVIDENCE_TYPES)) {
+    const day = Number(dayKey);
+    if (!type || !Number.isInteger(day) || day < 1 || day > advientoData.length) continue;
+    const result = await prisma.$transaction(async (tx) => {
+      const current = await tx.adventDay.findUnique({ where: { day }, select: { evidenceType: true } });
+      if (!current) return null;
+      const typeChanged = current.evidenceType !== type;
+      if (typeChanged) await tx.adventDay.update({ where: { day }, data: { evidenceType: type } });
+
+      const mismatched = await tx.dayProgress.findMany({
+        where: { day, completedAt: { not: null }, NOT: { evidenceType: type } },
+        include: { participant: { select: { id: true, name: true, streak: true } } },
+      });
+      for (const p of mismatched) {
+        await tx.dayProgress.update({
+          where: { id: p.id },
+          data: {
+            completedAt: null,
+            evidenceType: null,
+            evidenceText: null,
+            evidenceData: null,
+            evidenceMime: null,
+          },
+        });
+        await tx.participant.update({
+          where: { id: p.participantId },
+          data: { streak: Math.max(0, p.participant.streak - 1) },
+        });
+      }
+      return {
+        day,
+        type,
+        typeChanged,
+        cleared: mismatched.map((p) => ({ participant: p.participant.name, previousType: p.evidenceType })),
+      };
+    });
+    if (result) results.push(result);
+  }
+  return results;
+}
+
+/**
  * Arranque de producción con la tabla ya sembrada: sincroniza cita (`reference`), texto
  * (`verse`), reto (`challenge`), imagen (`icon`) y tipo de evidencia (`evidenceType`) de los
  * 24 días con `advientoData`. Nunca toca participantes ni progreso.
@@ -266,7 +332,7 @@ export async function syncAdventContent(prisma: PrismaClient): Promise<{
       icon: string;
       evidenceType?: EvidenceType;
     } = { reference: d.r, verse: d.v, challenge: d.c, icon: d.i };
-    if (row.evidenceType !== d.e) {
+    if (row.evidenceType !== d.e && !FORCED_EVIDENCE_TYPES[day]) {
       if (withEvidence.has(day)) {
         result.typeBlocked.push(day);
       } else {

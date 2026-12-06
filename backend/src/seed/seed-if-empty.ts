@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { seedAdventDays, syncAdventContent } from './advent-data';
+import { enforceForcedEvidenceTypes, seedAdventDays, syncAdventContent } from './advent-data';
 
 /**
  * Se ejecuta en cada arranque de producción (`npm run start:prod`).
@@ -18,6 +18,15 @@ async function main() {
       return;
     }
     const { updated, missing, typeChanged, typeBlocked } = await syncAdventContent(prisma);
+    for (const f of await enforceForcedEvidenceTypes(prisma)) {
+      console.log(
+        `[seed] Día ${f.day} forzado a ${f.type}${f.typeChanged ? ' (tipo actualizado)' : ' (ya lo tenía)'}; ` +
+          (f.cleared.length
+            ? `se limpiaron ${f.cleared.length} evidencias de otro tipo para que se reenvíen: ` +
+              f.cleared.map((c) => `${c.participant} (${c.previousType})`).join(', ')
+            : 'ninguna evidencia que limpiar.'),
+      );
+    }
     if (typeChanged.length)
       console.log(`[seed] Tipo de evidencia actualizado en los días: ${typeChanged.join(', ')}.`);
     if (typeBlocked.length)
