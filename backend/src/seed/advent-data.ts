@@ -54,10 +54,10 @@ export const advientoData: {
   },
   {
     i: dayImage(6),
-    e: 'AUDIO',
+    e: 'PHOTO',
     r: 'Lucas 2:1',
     v: 'Por aquellos días, el emperador César Augusto promulga un decreto ordenando levantar un censo en todo el mundo romano.',
-    c: 'Graba un fragmento de tu villancico favorito.',
+    c: 'Asiste a misa formal y tómate una selfie en la puerta de la iglesia a la que asistas.',
   },
   {
     i: dayImage(7),
