@@ -78,7 +78,7 @@ export const advientoData: {
     e: 'PHOTO',
     r: 'Lucas 2:6',
     v: 'Estando ambos en Belén, se cumple el tiempo para que María dé a luz.',
-    c: 'Toma una foto con tu familia o con alguien a quien quieras.',
+    c: 'Lleva a misa a un exodista no muy activo y vívanla juntos (manda una foto juntos en la iglesia o al salir de misa).',
   },
   {
     i: dayImage(10),
@@ -213,10 +213,10 @@ export async function seedAdventDays(prisma: PrismaClient): Promise<number> {
 /**
  * Días cuyo tipo de evidencia se FUERZA en cada arranque, aunque ya haya evidencias enviadas
  * (la salvaguarda normal no cambia el tipo de un día con evidencias).
- * TEMPORAL: el día 6 pasó de AUDIO a PHOTO el mismo 6 de diciembre y el día 8 se asegura en TEXT
- * (Inmaculada Concepción). Cuando ya no haga falta, deja este objeto vacío ({}).
+ * TEMPORAL: el día 6 pasó de AUDIO a PHOTO el mismo 6 de diciembre el día 8 se asegura en TEXT
+ * (Inmaculada Concepción) y el día 9 en PHOTO. Cuando ya no haga falta, deja este objeto vacío ({}).
  */
-export const FORCED_EVIDENCE_TYPES: Partial<Record<number, EvidenceType>> = { 6: 'PHOTO', 8: 'TEXT' };
+export const FORCED_EVIDENCE_TYPES: Partial<Record<number, EvidenceType>> = { 6: 'PHOTO', 8: 'TEXT', 9: 'PHOTO' };
 
 export interface ForcedDayResult {
   day: number;
