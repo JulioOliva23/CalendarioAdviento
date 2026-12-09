@@ -133,19 +133,8 @@ export function DayModal({ participantId, day, onClose, onSubmitted, onChanged }
                 {!detail.canOpen ? (
                   <motion.div key="locked" {...fade} className="mt-5 rounded-2xl bg-plum-900/90 p-5 text-center text-white">
                     <p className="text-4xl">🔒</p>
-                    {detail.lockReason === 'TIME' ? (
-                      <>
-                        <p className="mt-2 font-display text-lg">Esta ventana aún está cerrada</p>
-                        <p className="mt-1 text-sm font-semibold text-lilac-200">Se abre el {DATE_TIME(detail.unlocksAt)}</p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="mt-2 font-display text-lg">Completa primero el día {detail.day - 1}</p>
-                        <p className="mt-1 text-sm font-semibold text-lilac-200">
-                          Para abrir este día necesitas enviar la evidencia del día anterior.
-                        </p>
-                      </>
-                    )}
+                    <p className="mt-2 font-display text-lg">Esta ventana aún está cerrada</p>
+                    <p className="mt-1 text-sm font-semibold text-lilac-200">Se abre el {DATE_TIME(detail.unlocksAt)}</p>
                   </motion.div>
                 ) : step === 'card' ? (
                   <motion.div key="card" {...fade} className="mt-5 space-y-4">

@@ -14,6 +14,7 @@ import { SimulatedNow } from '../common/decorators/now.decorator';
 import { ClockService } from '../common/time/clock.service';
 import { AdminKeyGuard } from './admin-key.guard';
 import { AdminService } from './admin.service';
+import { SetLivesDto } from './dto/set-lives.dto';
 import { SetSimulationDto } from './dto/set-simulation.dto';
 
 /** Panel de administración: todas las rutas exigen la cabecera `x-admin-key`. */
@@ -45,6 +46,16 @@ export class AdminController {
   @Patch('participants/:id/simulation')
   setSimulation(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetSimulationDto = {}) {
     return this.admin.setSimulation(id, dto?.canSimulate);
+  }
+
+  /** Suma/resta vidas (`{ delta }`) o las fija (`{ lives }`), entre 0 y 3. */
+  @Patch('participants/:id/lives')
+  setLives(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetLivesDto,
+    @SimulatedNow() simulated?: string,
+  ) {
+    return this.admin.setLives(id, dto, this.clock.resolveNow(simulated));
   }
 
   /** Elimina un participante (p. ej. registros de prueba) junto con su avance. */

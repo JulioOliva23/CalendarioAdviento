@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Participant } from '@prisma/client';
-import { computeDayStates } from '../calendar/day-rules';
+import { computeDayStates, penaltyCutoff } from '../calendar/day-rules';
 import { ClockService } from '../common/time/clock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MAX_LIVES } from '../participants/participants.service';
@@ -47,7 +47,7 @@ export class ParticipantStatsService {
       const states = computeDayStates(now, this.clock, byDay);
       const missed = states.filter((s) => s.status === 'MISSED');
       const pending = missed.filter(
-        (s) => s.deadline.getTime() > participant.createdAt.getTime() && !byDay.get(s.day)?.lifeLostAt,
+        (s) => s.deadline.getTime() > penaltyCutoff(participant) && !byDay.get(s.day)?.lifeLostAt,
       ).length;
       const lives = pending ? Math.max(0, participant.lives - pending) : participant.lives;
       const completed = progress.filter((p) => p.completedAt);

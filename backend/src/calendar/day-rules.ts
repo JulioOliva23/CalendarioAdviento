@@ -2,7 +2,8 @@ import { DayProgress } from '@prisma/client';
 import { TOTAL_DAYS } from '../common/time/clock.service';
 
 export type DayStatus = 'LOCKED' | 'AVAILABLE' | 'MISSED' | 'COMPLETED';
-export type LockReason = 'TIME' | 'PREVIOUS' | null;
+/** Sólo se bloquea por fecha: cada día se abre a las 00:01, sin depender de los anteriores. */
+export type LockReason = 'TIME' | null;
 
 export interface DayState {
   day: number;
@@ -22,8 +23,7 @@ export interface ClockLike {
 
 /**
  * Reglas de horario:
- *  - Cada día se habilita a las 00:01 de su fecha.
- *  - Para abrir el día D+1 hay que haber enviado la evidencia del día D (el 1 sólo necesita la fecha).
+ *  - Cada día se habilita a las 00:01 de su fecha, sin importar si se completaron los anteriores.
  *  - Un día cuyo plazo terminó sin evidencia queda «perdido», pero se puede completar después.
  */
 export function computeDayStates(
@@ -36,7 +36,6 @@ export function computeDayStates(
     const unlocksAt = clock.unlockAt(day);
     const deadline = clock.windowEnd(day);
     const completed = Boolean(progressByDay.get(day)?.completedAt);
-    const previousDone = day === 1 || Boolean(progressByDay.get(day - 1)?.completedAt);
     const timeReached = now.getTime() >= unlocksAt.getTime();
     const windowPassed = now.getTime() >= deadline.getTime();
 
@@ -49,10 +48,6 @@ export function computeDayStates(
       lockReason = 'TIME';
     } else if (windowPassed) {
       status = 'MISSED';
-      if (!previousDone) lockReason = 'PREVIOUS';
-    } else if (!previousDone) {
-      status = 'LOCKED';
-      lockReason = 'PREVIOUS';
     } else {
       status = 'AVAILABLE';
     }
@@ -61,12 +56,20 @@ export function computeDayStates(
       day,
       status,
       lockReason,
-      canOpen: status === 'COMPLETED' || lockReason === null,
+      canOpen: lockReason === null,
       unlocksAt,
       deadline,
     });
   }
   return states;
+}
+
+/**
+ * Momento desde el cual los días perdidos restan vidas: el registro del participante o, si el
+ * administrador ajustó sus vidas, ese ajuste (los días vencidos antes quedan ya evaluados).
+ */
+export function penaltyCutoff(p: { createdAt: Date; livesAdjustedAt?: Date | null }): number {
+  return Math.max(p.createdAt.getTime(), p.livesAdjustedAt?.getTime() ?? 0);
 }
 
 export const WEEKS = [

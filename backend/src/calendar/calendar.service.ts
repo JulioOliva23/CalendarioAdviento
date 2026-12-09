@@ -9,7 +9,7 @@ import { AdventDay, DayProgress, EvidenceType, Participant, Prisma } from '@pris
 import { ClockService, TOTAL_DAYS } from '../common/time/clock.service';
 import { toParticipantView } from '../participants/participants.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { computeDayStates, DayState, WEEKS } from './day-rules';
+import { computeDayStates, DayState, penaltyCutoff, WEEKS } from './day-rules';
 import { SubmitEvidenceDto } from './dto/submit-evidence.dto';
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // la foto llega comprimida desde el cliente
@@ -166,8 +166,9 @@ export class CalendarService {
     const participant = await this.ensureParticipant(participantId);
     const progress = await this.loadProgress(participantId);
     const toPenalize = computeDayStates(now, this.clock, progress)
-      // Un día cuyo plazo terminó antes de registrarse no cuenta como perdido para las vidas.
-      .filter((s) => s.deadline.getTime() > participant.createdAt.getTime())
+      // Un día cuyo plazo terminó antes de registrarse (o antes del último ajuste manual de vidas)
+      // no resta vidas.
+      .filter((s) => s.deadline.getTime() > penaltyCutoff(participant))
       .filter((s) => s.status === 'MISSED' && !progress.get(s.day)?.lifeLostAt)
       .map((s) => s.day);
 
@@ -266,7 +267,7 @@ export class CalendarService {
       canOpen: state.canOpen,
       unlocksAt: state.unlocksAt.toISOString(),
       deadline: state.deadline.toISOString(),
-      // Antes de las 00:01 (o sin el día anterior) no se muestra el versículo.
+      // Antes de las 00:01 de su fecha no se muestra el versículo.
       content: visible
         ? { reference: content.reference, verse: content.verse, challenge: content.challenge }
         : null,
@@ -321,10 +322,7 @@ export class CalendarService {
 
   private assertCanOpen(state: DayState): void {
     if (state.canOpen) return;
-    if (state.lockReason === 'TIME') {
-      throw new ForbiddenException(`Este día se abre el ${state.unlocksAt.toISOString()}`);
-    }
-    throw new ForbiddenException('Primero envía la evidencia del día anterior');
+    throw new ForbiddenException(`Este día se abre el ${state.unlocksAt.toISOString()}`);
   }
 
   private assertDay(day: number): void {

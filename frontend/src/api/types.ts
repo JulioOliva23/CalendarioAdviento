@@ -1,6 +1,7 @@
 export type EvidenceType = 'PHOTO' | 'AUDIO' | 'TEXT';
 export type DayStatus = 'LOCKED' | 'AVAILABLE' | 'MISSED' | 'COMPLETED';
-export type LockReason = 'TIME' | 'PREVIOUS' | null;
+/** Los días sólo se bloquean por fecha (00:01 de cada día). */
+export type LockReason = 'TIME' | null;
 
 export interface Participant {
   id: string;

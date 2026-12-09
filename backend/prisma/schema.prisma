@@ -37,6 +37,8 @@ model Participant {
   bestStreak  Int           @default(0)
   /// Permiso individual para usar el simulador de fecha (lo activa el administrador).
   canSimulate Boolean       @default(false)
+  /// Último ajuste manual de vidas desde /admin: los días cuyo plazo terminó antes no vuelven a restar vidas.
+  livesAdjustedAt DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   progress    DayProgress[]

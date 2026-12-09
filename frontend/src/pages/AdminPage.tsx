@@ -109,6 +109,28 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<AdminParticipantRow | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
+  const [livesBusy, setLivesBusy] = useState<string | null>(null);
+  const [livesFlash, setLivesFlash] = useState<{ id: string; dir: 1 | -1; n: number } | null>(null);
+
+  async function changeLives(p: AdminParticipantRow, delta: 1 | -1) {
+    setLivesBusy(p.id);
+    setError(null);
+    try {
+      const updated = await adminApi.changeLives(adminKey, p.id, delta);
+      setData(
+        (d) =>
+          d && {
+            ...d,
+            participants: d.participants.map((x) => (x.id === p.id ? { ...x, lives: updated.lives } : x)),
+          },
+      );
+      setLivesFlash((f) => ({ id: p.id, dir: delta, n: (f?.n ?? 0) + 1 }));
+    } catch (e) {
+      setError(`No se pudieron cambiar las vidas de ${p.name}: ${(e as Error).message}`);
+    } finally {
+      setLivesBusy(null);
+    }
+  }
 
   async function toggleSimulation(p: AdminParticipantRow) {
     setToggling(p.id);
@@ -209,7 +231,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
               className="mb-3 w-full rounded-xl border-2 border-lilac-200 bg-lilac-100/40 px-3 py-2 text-sm font-semibold outline-none focus:border-plum-600"
             />
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-sm">
+              <table className="w-full min-w-[980px] text-left text-sm">
                 <thead>
                   <tr className="text-xs font-black uppercase tracking-wide text-plum-600">
                     <th className="px-2 py-2">#</th>
@@ -247,7 +269,36 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                       <td className="px-2 py-2 text-center">{p.completedDays}</td>
                       <td className="px-2 py-2 text-center">{p.missedDays}</td>
                       <td className="px-2 py-2 text-center">
-                        {p.lives}/{p.maxLives}
+                        <span className="inline-flex items-center gap-1">
+                          <LivesButton
+                            label={`Quitar una vida a ${p.name}`}
+                            disabled={livesBusy === p.id || p.lives <= 0}
+                            onClick={() => void changeLives(p, -1)}
+                          >
+                            −
+                          </LivesButton>
+                          <motion.span
+                            key={livesFlash?.id === p.id ? livesFlash.n : 0}
+                            initial={
+                              livesFlash?.id === p.id
+                                ? { scale: 1.5, color: livesFlash.dir > 0 ? '#16a34a' : '#e11d48' }
+                                : false
+                            }
+                            animate={{ scale: 1, color: '#3d1a5c' }}
+                            transition={{ duration: 0.6 }}
+                            className="inline-block min-w-[2.6rem] font-extrabold tabular-nums"
+                            aria-live="polite"
+                          >
+                            ❤️ {p.lives}/{p.maxLives}
+                          </motion.span>
+                          <LivesButton
+                            label={`Dar una vida a ${p.name}`}
+                            disabled={livesBusy === p.id || p.lives >= p.maxLives}
+                            onClick={() => void changeLives(p, 1)}
+                          >
+                            +
+                          </LivesButton>
+                        </span>
                       </td>
                       <td className="px-2 py-2 text-xs">{fmt(p.lastCompletedAt)}</td>
                       <td className="px-2 py-2 text-center">
@@ -311,6 +362,31 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+function LivesButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-6 w-6 items-center justify-center rounded-full bg-lilac-200 text-sm font-black leading-none text-plum-800 transition hover:bg-plum-800 hover:text-white active:scale-90 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-lilac-200 disabled:hover:text-plum-800"
+    >
+      {children}
+    </button>
   );
 }
 

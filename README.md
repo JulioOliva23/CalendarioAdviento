@@ -112,6 +112,7 @@ prisma/schema.prisma, prisma/seed.ts, prisma/migrations/
 | GET | `/api/admin/overview` | 🔐 Métricas globales y todos los participantes con su correo |
 | GET | `/api/admin/participants/:id` | 🔐 Detalle día por día con las evidencias (texto, foto, audio) |
 | DELETE | `/api/admin/participants/:id` | 🔐 Elimina un participante y su avance |
+| PATCH | `/api/admin/participants/:id/lives` | 🔐 `{ delta: 1 \| -1 }` o `{ lives: 0..3 }`. Los días vencidos antes del ajuste ya no restan vidas |
 | GET | `/api/participants/:id` | Datos del participante (vidas, racha) |
 | DELETE | `/api/participants/:id` | Elimina al participante y su avance |
 | POST | `/api/participants/:id/new-streak` | «Nueva racha»: devuelve las 3 vidas |
@@ -132,8 +133,8 @@ Todas las rutas aceptan la cabecera opcional `X-Simulated-Now: <ISO 8601>` cuand
 ### Reglas de negocio
 
 - Los retos van del 1 al 24 de diciembre de `CALENDAR_YEAR`. Cada día se abre a las **00:01** de su fecha, en `CALENDAR_TIMEZONE`.
-- Para abrir el día D+1 hay que haber enviado la evidencia del día D. El día 1 sólo depende de la fecha.
-- Estados: `LOCKED` (por hora o por el día anterior), `AVAILABLE`, `MISSED` (terminó su plazo sin evidencia; se puede completar después) y `COMPLETED`.
+- Cada día se abre automáticamente a las 00:01 de su fecha, sin depender de los anteriores. Los días perdidos se pueden completar después.
+- Estados: `LOCKED` (aún no llega su fecha), `AVAILABLE`, `MISSED` (terminó su plazo sin evidencia; se puede completar después) y `COMPLETED`.
 - Cada día perdido consume 1 vida, una sola vez, y la racha se mantiene. Con 0 vidas la racha vuelve a 0. «Nueva racha» devuelve las 3 vidas.
 - Los días cuyo plazo terminó antes de que el participante se registrara no consumen vidas.
 - Evidencias:

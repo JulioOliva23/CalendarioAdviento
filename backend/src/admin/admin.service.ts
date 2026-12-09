@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { computeDayStates } from '../calendar/day-rules';
 import { ClockService } from '../common/time/clock.service';
 import { hasPlaceholderEmail, MAX_LIVES, toParticipantView } from '../participants/participants.service';
@@ -90,6 +90,25 @@ export class AdminService {
         };
       }),
     };
+  }
+
+  /**
+   * Ajuste manual de vidas (entre 0 y MAX_LIVES). Marca `livesAdjustedAt = now`: los días cuyo plazo
+   * ya terminó quedan evaluados y el recálculo automático no vuelve a restar esas vidas.
+   */
+  async setLives(id: string, dto: { delta?: number; lives?: number }, now: Date) {
+    if ((dto.delta === undefined) === (dto.lives === undefined)) {
+      throw new BadRequestException('Envía `delta` (p. ej. 1 o -1) o `lives` (0 a 3), uno de los dos');
+    }
+    const current = await this.prisma.participant.findUnique({ where: { id }, select: { lives: true } });
+    if (!current) throw new NotFoundException('Participante no encontrado');
+    const target = dto.lives ?? current.lives + dto.delta!;
+    const lives = Math.min(MAX_LIVES, Math.max(0, target));
+    const updated = await this.prisma.participant.update({
+      where: { id },
+      data: { lives, livesAdjustedAt: now },
+    });
+    return { ...toParticipantView(updated), livesAdjustedAt: updated.livesAdjustedAt?.toISOString() ?? null };
   }
 
   /** Activa/desactiva el simulador de fecha de un participante (sin valor: alterna). */

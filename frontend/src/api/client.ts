@@ -97,6 +97,12 @@ export const adminApi = {
       headers: { 'X-Admin-Key': key },
       body: JSON.stringify({ canSimulate }),
     }),
+  changeLives: (key: string, id: string, delta: number) =>
+    request<Participant>(`/admin/participants/${id}/lives`, {
+      method: 'PATCH',
+      headers: { 'X-Admin-Key': key },
+      body: JSON.stringify({ delta }),
+    }),
   remove: (key: string, id: string) =>
     request<void>(`/admin/participants/${id}`, { method: 'DELETE', headers: { 'X-Admin-Key': key } }),
 };
