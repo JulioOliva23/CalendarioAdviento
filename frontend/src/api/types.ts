@@ -2,6 +2,11 @@ export type EvidenceType = 'PHOTO' | 'AUDIO' | 'TEXT';
 export type DayStatus = 'LOCKED' | 'AVAILABLE' | 'MISSED' | 'COMPLETED';
 /** Los días sólo se bloquean por fecha (00:01 de cada día). */
 export type LockReason = 'TIME' | null;
+/**
+ * Estado visual de la esfera: `on_time` (completado en su día, suma racha), `late` (completado
+ * después, no suma), `lost` (perdido sin vidas, racha rota) o `pending` (todo lo demás).
+ */
+export type SphereState = 'pending' | 'on_time' | 'late' | 'lost';
 
 export interface Participant {
   id: string;
@@ -31,6 +36,7 @@ export interface DaySummary {
   verseRead: boolean;
   completedAt: string | null;
   lifeLost: boolean;
+  sphereState: SphereState;
 }
 
 export interface WeekSummary {
@@ -78,6 +84,7 @@ export interface DayDetail {
   verseReadAt: string | null;
   completedAt: string | null;
   lifeLost: boolean;
+  sphereState: SphereState;
   evidence: Evidence | null;
 }
 
@@ -86,6 +93,8 @@ export interface SubmitResult {
   day: DayDetail;
   events: {
     streakIncreased: boolean;
+    /** false si se entregó después de su día (no suma racha). */
+    onTime: boolean;
     streak: number;
     lightsOn: number;
     weekLit: WeekSummary['key'] | null;

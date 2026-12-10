@@ -13,7 +13,9 @@ const WEEK_TEXT: Record<string, string> = {
 
 export function Celebration({ result, onClose }: { result: SubmitResult; onClose: () => void }) {
   const { events } = result;
-  const count = useMotionValue(Math.max(0, events.streak - 1));
+  // Un reto atrasado no suma racha: el contador no sube.
+  const late = events.onTime === false;
+  const count = useMotionValue(late ? events.streak : Math.max(0, events.streak - 1));
   const rounded = useTransform(count, (v) => Math.round(v));
   // Cada reto completado avanza a la siguiente cita de los santos.
   // (se calcula sin efectos secundarios y se guarda en un efecto idempotente).
@@ -44,7 +46,7 @@ export function Celebration({ result, onClose }: { result: SubmitResult; onClose
         className="mx-auto"
       />
       <p className="mt-2 font-display text-3xl text-plum-800">
-        {events.allCompleted ? '¡Completaste el Adviento!' : '¡Luz encendida!'}
+        {events.allCompleted ? '¡Completaste el Adviento!' : late ? '¡Reto recuperado!' : '¡Luz encendida!'}
       </p>
       <p className="mt-1 font-semibold text-plum-700">Día {result.day.day} completado · {events.lightsOn}/24 luces</p>
       <div className="mx-auto mt-4 flex w-40 items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-orange-400 to-rose-500 py-3 text-white shadow-lg">
@@ -52,6 +54,11 @@ export function Celebration({ result, onClose }: { result: SubmitResult; onClose
         <motion.span className="font-display text-4xl">{rounded}</motion.span>
       </div>
       <p className="mt-1 text-xs font-bold uppercase tracking-wider text-plum-600">Racha</p>
+      {late && (
+        <p className="mt-3 rounded-xl bg-[#d4e2f6] px-3 py-2 text-sm font-bold text-[#3d4f7a]">
+          ⏰ Lo entregaste después de su día: queda guardado y su esfera cambia de color, pero no suma a tu racha.
+        </p>
+      )}
       {events.weekLit && <p className="mt-3 rounded-xl bg-gold/30 px-3 py-2 text-sm font-bold text-plum-900">{WEEK_TEXT[events.weekLit]}</p>}
       {events.allCompleted && (
         <p className="mt-3 rounded-xl bg-gold/30 px-3 py-2 text-sm font-bold text-plum-900">🌟 ¡La estrella del árbol está encendida!</p>

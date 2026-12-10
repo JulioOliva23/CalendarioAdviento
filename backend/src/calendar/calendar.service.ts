@@ -9,7 +9,7 @@ import { AdventDay, DayProgress, EvidenceType, Participant, Prisma } from '@pris
 import { ClockService, TOTAL_DAYS } from '../common/time/clock.service';
 import { toParticipantView } from '../participants/participants.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { computeDayStates, DayState, penaltyCutoff, WEEKS } from './day-rules';
+import { computeDayStates, DayState, isOnTime, penaltyCutoff, sphereStateFor, WEEKS } from './day-rules';
 import { SubmitEvidenceDto } from './dto/submit-evidence.dto';
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // la foto llega comprimida desde el cliente
@@ -103,6 +103,9 @@ export class CalendarService {
 
     const evidence = this.parseEvidence(dto);
     const existing = progress.get(day);
+    // Sólo un reto entregado dentro de su ventana de 24 h suma a la racha; uno atrasado se
+    // guarda igual (y enciende su esfera en color «atrasada») pero no suma.
+    const onTime = isOnTime(this.clock, day, now);
 
     const updatedParticipant = await this.prisma.$transaction(async (tx) => {
       const data = {
@@ -127,6 +130,7 @@ export class CalendarService {
         }
       }
       const current = await tx.participant.findUniqueOrThrow({ where: { id: participantId } });
+      if (!onTime) return current;
       const streak = current.streak + 1;
       return tx.participant.update({
         where: { id: participantId },
@@ -144,7 +148,8 @@ export class CalendarService {
       participant: toParticipantView(updatedParticipant),
       day: this.buildDayDetail(content, this.stateFor(day, now, after), after.get(day)),
       events: {
-        streakIncreased: true,
+        streakIncreased: onTime,
+        onTime,
         streak: updatedParticipant.streak,
         lightsOn: completedCount,
         weekLit,
@@ -157,7 +162,8 @@ export class CalendarService {
 
   /**
    * Cada día que pasa sin reto consume 1 vida (una sola vez por día) y la racha se mantiene.
-   * Con 0 vidas la racha vuelve a 0.
+   * El día que deja al participante en 0 vidas (y los que se pierdan después) rompe la racha:
+   * vuelve a 0 y esa esfera queda «perdida» hasta que el reto se complete atrasado.
    */
   private async applyMissedPenalties(
     participantId: string,
@@ -176,30 +182,37 @@ export class CalendarService {
     if (toPenalize.length === 0) return { participant, events: noEvents };
 
     return this.prisma.$transaction(async (tx) => {
-      const withRow = toPenalize.filter((d) => progress.has(d));
-      const withoutRow = toPenalize.filter((d) => !progress.has(d));
-
-      let marked = 0;
-      if (withRow.length) {
-        const { count } = await tx.dayProgress.updateMany({
-          where: { participantId, day: { in: withRow }, lifeLostAt: null, completedAt: null },
-          data: { lifeLostAt: now },
-        });
-        marked += count;
-      }
-      if (withoutRow.length) {
-        const { count } = await tx.dayProgress.createMany({
-          data: withoutRow.map((day) => ({ participantId, day, lifeLostAt: now })),
-          skipDuplicates: true,
-        });
-        marked += count;
-      }
-
       const current = await tx.participant.findUniqueOrThrow({ where: { id: participantId } });
+      // Se descuentan en orden: el día que deja al participante en 0 vidas (y los siguientes)
+      // rompe la racha y su esfera queda «camuflada» (`streakLostAt`).
+      let livesLeft = current.lives;
+      let marked = 0;
+      let streakBroken = false;
+      for (const day of [...toPenalize].sort((a, b) => a - b)) {
+        const breaks = livesLeft <= 1;
+        const data = { lifeLostAt: now, ...(breaks ? { streakLostAt: now } : {}) };
+        let count: number;
+        if (progress.has(day)) {
+          ({ count } = await tx.dayProgress.updateMany({
+            where: { participantId, day, lifeLostAt: null, completedAt: null },
+            data,
+          }));
+        } else {
+          ({ count } = await tx.dayProgress.createMany({
+            data: [{ participantId, day, ...data }],
+            skipDuplicates: true,
+          }));
+        }
+        if (count === 0) continue; // otra petición ya lo descontó
+        livesLeft = Math.max(0, livesLeft - 1);
+        marked += count;
+        if (breaks) streakBroken = true;
+      }
+
       if (marked === 0) return { participant: current, events: noEvents };
 
       const lives = Math.max(0, current.lives - marked);
-      const streakReset = lives === 0 && current.streak > 0;
+      const streakReset = streakBroken && current.streak > 0;
       const updated = await tx.participant.update({
         where: { id: participantId },
         data: { lives, ...(lives === 0 ? { streak: 0 } : {}) },
@@ -250,6 +263,7 @@ export class CalendarService {
           verseRead: Boolean(progress.get(s.day)?.verseReadAt),
           completedAt: progress.get(s.day)?.completedAt?.toISOString() ?? null,
           lifeLost: Boolean(progress.get(s.day)?.lifeLostAt),
+          sphereState: sphereStateFor(this.clock, s, progress.get(s.day)),
         };
       }),
       events,
@@ -274,6 +288,7 @@ export class CalendarService {
       verseReadAt: progress?.verseReadAt?.toISOString() ?? null,
       completedAt: progress?.completedAt?.toISOString() ?? null,
       lifeLost: Boolean(progress?.lifeLostAt),
+      sphereState: sphereStateFor(this.clock, state, progress),
       evidence:
         progress?.completedAt && progress.evidenceType
           ? {

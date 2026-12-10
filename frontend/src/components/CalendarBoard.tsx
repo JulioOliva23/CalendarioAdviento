@@ -74,10 +74,12 @@ export function CalendarBoard({ state, mascot, mascotContext, onOpenDay, onClose
         </div>
 
         <ul className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-bold text-plum-800">
-          <Legend className="bg-lilac-400 opacity-60">🔒 Bloqueado</Legend>
-          <Legend className="bg-lilac-400 ring-2 ring-gold">Disponible</Legend>
-          <Legend className="bg-[#f7b98a] ring-2 ring-ember">Perdido</Legend>
-          <Legend className="bg-[#f7e3a1] ring-2 ring-gold">✅ Completado</Legend>
+          <Legend className="bg-lilac-200">🔒 Bloqueado</Legend>
+          <Legend className="bg-lilac-300 ring-2 ring-gold">Disponible</Legend>
+          <Legend className="bg-lilac-200 ring-2 ring-ember">! Sin resolver</Legend>
+          <Legend className="bg-gradient-to-br from-[#f9a8e0] to-[#a21caf] shadow-[0_0_6px_#f472d0]">✅ A tiempo</Legend>
+          <Legend className="bg-[#a9c2e8] ring-2 ring-[#8eaad3]">⏰ Atrasado</Legend>
+          <Legend className="bg-[#2c7f43]">🍃 Perdido</Legend>
         </ul>
       </div>
     </motion.div>

@@ -65,6 +65,31 @@ export function computeDayStates(
 }
 
 /**
+ * Estado visual de la esfera de cada día en el árbol:
+ *  - `on_time`: completado dentro de su ventana (00:01 del día N → 00:00:59 del día N+1).
+ *  - `late`: completado después del cierre de su ventana (no suma racha).
+ *  - `lost`: sin completar, su plazo terminó y el participante se quedó sin vidas (racha rota).
+ *  - `pending`: todo lo demás (futuro, disponible hoy o perdido con vidas restantes).
+ * Se deriva de `completedAt` frente a la ventana del día, así que aplica también a los
+ * registros que ya existían.
+ */
+export type SphereState = 'pending' | 'on_time' | 'late' | 'lost';
+
+export function isOnTime(clock: ClockLike, day: number, completedAt: Date): boolean {
+  return completedAt.getTime() < clock.windowEnd(day).getTime();
+}
+
+export function sphereStateFor(
+  clock: ClockLike,
+  state: Pick<DayState, 'day' | 'status'>,
+  progress?: Pick<DayProgress, 'completedAt' | 'streakLostAt'> | null,
+): SphereState {
+  if (progress?.completedAt) return isOnTime(clock, state.day, progress.completedAt) ? 'on_time' : 'late';
+  if (state.status === 'MISSED' && progress?.streakLostAt) return 'lost';
+  return 'pending';
+}
+
+/**
  * Momento desde el cual los días perdidos restan vidas: el registro del participante o, si el
  * administrador ajustó sus vidas, ese ajuste (los días vencidos antes quedan ya evaluados).
  */

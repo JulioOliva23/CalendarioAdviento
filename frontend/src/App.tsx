@@ -207,6 +207,7 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
               flashDay={flashDay}
               onOpenDay={setOpenDay}
               onOpenCalendar={() => setCalendarOpen(true)}
+              canPreviewFinale={calendar.participant.canSimulate}
             />
             {calendar.participant.canSimulate && (
             <div className="px-4">

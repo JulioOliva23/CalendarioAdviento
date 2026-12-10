@@ -55,6 +55,8 @@ model DayProgress {
   completedAt   DateTime?
   /// Momento en que este día, al quedar perdido, consumió una vida.
   lifeLostAt    DateTime?
+  /// El día quedó perdido sin vidas: rompió la racha (esfera «camuflada» hasta que se complete atrasado).
+  streakLostAt  DateTime?
   evidenceType  EvidenceType?
   evidenceText  String?
   evidenceData  Bytes?
