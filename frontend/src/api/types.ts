@@ -168,6 +168,10 @@ export interface AdminParticipantRow {
   lastCompletedAt: string | null;
   totalCompletionSeconds: number;
   avgCompletionSeconds: number;
+  /** Esferas «perdidas» (camufladas) sin completar. */
+  lostSpheres: number;
+  /** Retos completados a tiempo (los que suman racha): base de «Restaurar racha». */
+  onTimeDays: number;
 }
 
 export interface AdminOverview {
@@ -198,6 +202,43 @@ export interface AdminDay {
   completedAt: string | null;
   lifeLostAt: string | null;
   evidence: Evidence | null;
+}
+
+/** Día del editor de /admin2. */
+export interface AdminEditableDay {
+  day: number;
+  date: string;
+  timeStatus: 'past' | 'today' | 'future';
+  icon: string;
+  challenge: string;
+  /** Texto del pasaje / versículo. */
+  passage: string;
+  /** Cita bíblica (p. ej. «Lucas 2:6»). */
+  reference: string;
+  evidenceType: EvidenceType;
+  customizedByAdmin: boolean;
+  evidenceCount: number;
+}
+
+export interface AdminDayUpdate {
+  challenge?: string;
+  passage?: string;
+  reference?: string;
+  evidenceType?: EvidenceType;
+}
+
+export interface AdminLivesUpdate {
+  delta?: number;
+  lives?: number;
+  allowBonus?: boolean;
+  restoreLostSpheres?: boolean;
+}
+
+export interface AdminAuditLog {
+  id: string;
+  action: string;
+  details: string | null;
+  createdAt: string;
 }
 
 export interface AdminParticipantDetail extends Omit<AdminParticipantRow, 'position'> {

@@ -1,6 +1,10 @@
 import type {
   AppConfig,
   CalendarState,
+  AdminAuditLog,
+  AdminDayUpdate,
+  AdminEditableDay,
+  AdminLivesUpdate,
   AdminOverview,
   AdminParticipantDetail,
   DayDetail,
@@ -105,4 +109,31 @@ export const adminApi = {
     }),
   remove: (key: string, id: string) =>
     request<void>(`/admin/participants/${id}`, { method: 'DELETE', headers: { 'X-Admin-Key': key } }),
+  // ---- /admin2 (Centro de Control Avanzado)
+  updateLives: (key: string, id: string, body: AdminLivesUpdate) =>
+    request<Participant & { restoredSpheres: number }>(`/admin/participants/${id}/lives`, {
+      method: 'PATCH',
+      headers: { 'X-Admin-Key': key },
+      body: JSON.stringify(body),
+    }),
+  setStreak: (key: string, id: string, body: { streak?: number; restoreFromCompleted?: boolean }) =>
+    request<Participant & { previousStreak: number }>(`/admin/participants/${id}/streak`, {
+      method: 'PATCH',
+      headers: { 'X-Admin-Key': key },
+      body: JSON.stringify(body),
+    }),
+  bulkAddLife: (key: string, allowBonus = false) =>
+    request<{ total: number; updated: number }>('/admin/participants/lives/bulk', {
+      method: 'POST',
+      headers: { 'X-Admin-Key': key },
+      body: JSON.stringify({ allowBonus }),
+    }),
+  days: (key: string) => request<AdminEditableDay[]>('/admin/days', { headers: { 'X-Admin-Key': key } }),
+  updateDay: (key: string, day: number, body: AdminDayUpdate) =>
+    request<AdminEditableDay>(`/admin/days/${day}`, {
+      method: 'PATCH',
+      headers: { 'X-Admin-Key': key },
+      body: JSON.stringify(body),
+    }),
+  auditLogs: (key: string) => request<AdminAuditLog[]>('/admin/audit-logs', { headers: { 'X-Admin-Key': key } }),
 };

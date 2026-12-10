@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type Route = '/' | '/ranking' | '/admin';
+export type Route = '/' | '/ranking' | '/admin' | '/admin2';
 
 function current(): Route {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  return path === '/ranking' || path === '/admin' ? path : '/';
+  return path === '/ranking' || path === '/admin' || path === '/admin2' ? path : '/';
 }
 
 /**
- * Enrutado mínimo con la History API (/, /ranking, /admin).
+ * Enrutado mínimo con la History API (/, /ranking, /admin, /admin2).
  * En Render el rewrite /* → /index.html permite recargar cualquiera de estas rutas.
  */
 export function useRoute() {

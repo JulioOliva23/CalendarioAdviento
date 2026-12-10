@@ -7,7 +7,8 @@ import { DayImage } from '../components/DayImage';
 import { LinkifiedText } from '../components/LinkifiedText';
 import { EVIDENCE_LABEL } from '../lib/format';
 
-const KEY_STORAGE = 'adviento.adminKey';
+/** Compartida con /admin2 (misma pestaña): no se pide la clave dos veces. */
+export const KEY_STORAGE = 'adviento.adminKey';
 
 const STATUS: Record<AdminDay['status'], [string, string]> = {
   LOCKED: ['Bloqueado', 'bg-plum-900/80 text-white'],
@@ -46,7 +47,7 @@ export function AdminPage() {
   );
 }
 
-function KeyForm({ onValid }: { onValid: (key: string) => void }) {
+export function KeyForm({ onValid, title = 'Panel de administración' }: { onValid: (key: string) => void; title?: string }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -75,7 +76,7 @@ function KeyForm({ onValid }: { onValid: (key: string) => void }) {
       className="mx-auto mt-16 max-w-sm rounded-3xl bg-white/90 p-6 shadow-xl shadow-plum-900/10 ring-1 ring-lilac-200"
     >
       <p className="text-center text-4xl">🔐</p>
-      <h1 className="mt-2 text-center font-display text-2xl text-plum-800">Panel de administración</h1>
+      <h1 className="mt-2 text-center font-display text-2xl text-plum-800">{title}</h1>
       <p className="mt-1 text-center text-sm font-semibold text-plum-600">Calendario de Adviento Exodista</p>
       <label className="mt-5 block">
         <span className="text-sm font-extrabold text-plum-800">Clave de administrador</span>
@@ -179,6 +180,12 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
     <div className="mx-auto max-w-6xl">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="flex-1 font-display text-2xl text-plum-800 sm:text-3xl">🎄 Panel de administración</h1>
+        <a
+          href="/admin2"
+          className="rounded-full bg-white/70 px-3 py-1.5 text-xs font-extrabold text-plum-700 shadow-sm ring-1 ring-lilac-200 hover:bg-white"
+        >
+          ⚙️ Control Avanzado (/admin2)
+        </a>
         <button
           onClick={() => void load()}
           disabled={loading}

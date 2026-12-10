@@ -15,33 +15,35 @@ enum EvidenceType {
 
 /// Contenido editable de cada día (antes `advientoData`: r, v, c, e, i).
 model AdventDay {
-  day          Int          @id // 1..24
-  reference    String // r: cita bíblica
-  verse        String // v: versículo
-  challenge    String // c: reto
-  evidenceType EvidenceType // e: tipo de evidencia
-  icon         String // i: ícono
-  progress     DayProgress[]
+  day               Int           @id // 1..24
+  reference         String // r: cita bíblica
+  verse             String // v: versículo
+  challenge         String // c: reto
+  evidenceType      EvidenceType // e: tipo de evidencia
+  icon              String // i: ícono
+  /// Editado desde /admin2: el arranque de producción (sync del seed) ya no lo sobrescribe.
+  customizedByAdmin Boolean       @default(false)
+  progress          DayProgress[]
 
   @@map("advent_days")
 }
 
 /// Participante del calendario. Se identifica por su correo (normalizado: trim + minúsculas).
 model Participant {
-  id          String        @id @default(uuid())
-  name        String
-  email       String        @unique
-  avatarColor String        @default("#7c3aed")
-  lives       Int           @default(3)
-  streak      Int           @default(0)
-  bestStreak  Int           @default(0)
+  id              String        @id @default(uuid())
+  name            String
+  email           String        @unique
+  avatarColor     String        @default("#7c3aed")
+  lives           Int           @default(3)
+  streak          Int           @default(0)
+  bestStreak      Int           @default(0)
   /// Permiso individual para usar el simulador de fecha (lo activa el administrador).
-  canSimulate Boolean       @default(false)
+  canSimulate     Boolean       @default(false)
   /// Último ajuste manual de vidas desde /admin: los días cuyo plazo terminó antes no vuelven a restar vidas.
   livesAdjustedAt DateTime?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  progress    DayProgress[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  progress        DayProgress[]
 
   @@map("participants")
 }
@@ -70,4 +72,15 @@ model DayProgress {
   @@unique([participantId, day])
   @@index([participantId])
   @@map("day_progress")
+}
+
+/// Registro de cambios hechos desde el panel de administración (vidas, esferas, retos).
+model AdminAuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("admin_audit_logs")
 }

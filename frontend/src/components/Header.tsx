@@ -43,7 +43,7 @@ export function Header({ state, onSwitchUser, onOpenCalendar, onOpenRanking, onN
             </Stat>
             <Stat title={`Vidas ${participant.lives}/${participant.maxLives}`}>
               <span className="tracking-tighter" aria-hidden>
-                {Array.from({ length: participant.maxLives }, (_, i) => (
+                {Array.from({ length: Math.max(participant.maxLives, participant.lives) }, (_, i) => (
                   <motion.span
                     key={i}
                     animate={{ opacity: i < participant.lives ? 1 : 0.3, scale: i < participant.lives ? 1 : 0.8 }}

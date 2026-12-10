@@ -239,8 +239,12 @@ export async function enforceForcedEvidenceTypes(prisma: PrismaClient): Promise<
     const day = Number(dayKey);
     if (!type || !Number.isInteger(day) || day < 1 || day > advientoData.length) continue;
     const result = await prisma.$transaction(async (tx) => {
-      const current = await tx.adventDay.findUnique({ where: { day }, select: { evidenceType: true } });
-      if (!current) return null;
+      const current = await tx.adventDay.findUnique({
+        where: { day },
+        select: { evidenceType: true, customizedByAdmin: true },
+      });
+      // Un día editado desde /admin2 manda sobre el seed: no se fuerza ni se limpia nada.
+      if (!current || current.customizedByAdmin) return null;
       const typeChanged = current.evidenceType !== type;
       if (typeChanged) await tx.adventDay.update({ where: { day }, data: { evidenceType: type } });
 
@@ -282,6 +286,7 @@ export async function enforceForcedEvidenceTypes(prisma: PrismaClient): Promise<
  * 24 días con `advientoData`. Nunca toca participantes ni progreso.
  * Protección: el `evidenceType` de un día sólo se cambia si nadie envió todavía evidencia
  * para ese día (si no, las evidencias guardadas no coincidirían con el nuevo tipo).
+ * Días con `customizedByAdmin` (editados desde /admin2): no se tocan en absoluto.
  * Idempotente: sólo escribe los días que difieren.
  */
 export async function syncAdventContent(prisma: PrismaClient): Promise<{
@@ -289,6 +294,7 @@ export async function syncAdventContent(prisma: PrismaClient): Promise<{
   missing: number[];
   typeChanged: number[];
   typeBlocked: number[];
+  customized: number[];
 }> {
   const rows = await prisma.adventDay.findMany();
   const byDay = new Map(rows.map((r) => [r.day, r]));
@@ -306,6 +312,7 @@ export async function syncAdventContent(prisma: PrismaClient): Promise<{
     missing: [] as number[],
     typeChanged: [] as number[],
     typeBlocked: [] as number[],
+    customized: [] as number[],
   };
 
   for (const [index, d] of advientoData.entries()) {
@@ -323,6 +330,10 @@ export async function syncAdventContent(prisma: PrismaClient): Promise<{
         },
       });
       result.missing.push(day);
+      continue;
+    }
+    if (row.customizedByAdmin) {
+      result.customized.push(day);
       continue;
     }
     const data: {

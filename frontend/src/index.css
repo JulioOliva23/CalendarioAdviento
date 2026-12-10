@@ -194,3 +194,16 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Campos del Centro de Control Avanzado (/admin2) */
+.input-admin {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 2px solid var(--color-lilac-300);
+  background: #fff;
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  color: var(--color-plum-900);
+  outline: none;
+}
+.input-admin:focus { border-color: var(--color-plum-600); }

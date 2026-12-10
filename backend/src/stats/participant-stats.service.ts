@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Participant } from '@prisma/client';
-import { computeDayStates, penaltyCutoff } from '../calendar/day-rules';
+import { computeDayStates, isOnTime, penaltyCutoff } from '../calendar/day-rules';
 import { ClockService } from '../common/time/clock.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { MAX_LIVES } from '../participants/participants.service';
 
 export interface ParticipantStats {
   participant: Participant;
@@ -19,6 +18,10 @@ export interface ParticipantStats {
   totalCompletionSeconds: number;
   /** Promedio por reto completado (0 si no completó ninguno). */
   avgCompletionSeconds: number;
+  /** Esferas «perdidas» (camufladas) sin completar: se pueden descamuflar desde /admin2. */
+  lostSpheres: number;
+  /** Retos completados dentro de su ventana de 24 h (los únicos que suman racha). */
+  onTimeDays: number;
 }
 
 /**
@@ -34,11 +37,12 @@ export class ParticipantStatsService {
     private readonly clock: ClockService,
   ) {}
 
-  async all(now: Date): Promise<ParticipantStats[]> {
+  async all(now: Date, ids?: string[]): Promise<ParticipantStats[]> {
     const participants = await this.prisma.participant.findMany({
+      where: ids ? { id: { in: ids } } : undefined,
       include: {
         progress: {
-          select: { day: true, completedAt: true, lifeLostAt: true },
+          select: { day: true, completedAt: true, lifeLostAt: true, streakLostAt: true },
         },
       },
     });
@@ -59,7 +63,8 @@ export class ParticipantStatsService {
       return {
         participant,
         streak: pending && lives === 0 ? 0 : participant.streak,
-        lives: Math.min(lives, MAX_LIVES),
+        // Puede superar MAX_LIVES si el administrador dio vidas extra de bonificación.
+        lives,
         completedDays: completed.length,
         missedDays: missed.length,
         lastCompletedAt: completed.reduce<Date | null>(
@@ -68,6 +73,8 @@ export class ParticipantStatsService {
         ),
         totalCompletionSeconds,
         avgCompletionSeconds: completed.length ? Math.round(totalCompletionSeconds / completed.length) : 0,
+        lostSpheres: progress.filter((p) => p.streakLostAt && !p.completedAt).length,
+        onTimeDays: completed.filter((p) => isOnTime(this.clock, p.day, p.completedAt!)).length,
       };
     });
   }

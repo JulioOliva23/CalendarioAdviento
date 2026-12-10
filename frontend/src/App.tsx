@@ -10,6 +10,7 @@ import { Header } from './components/Header';
 import { Mascot } from './components/Mascot';
 import { moodFromCalendar, type MascotContext, type MascotState } from './components/mascot.config';
 import { Scene } from './components/scene/Scene';
+import { ADMIN_SYNC_STORAGE } from './lib/adminSync';
 import { ShootingStars } from './components/ShootingStars';
 import { Snowfall } from './components/Snowfall';
 import { Title } from './components/Title';
@@ -74,12 +75,33 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
     void refresh();
   }, [refresh, simulated]);
 
-  // Con la fecha real, revisamos cada minuto si se abrió un día nuevo.
+  // Sincronización automática: cambios hechos desde /admin2 (vidas, texto o tipo del reto) y la
+  // apertura de un día nuevo se reflejan sin cerrar la app. Se refresca al volver a la pestaña,
+  // al enfocar la ventana, cuando /admin2 avisa por `storage` y cada 45 s (sólo con la pestaña visible).
   useEffect(() => {
-    if (simulated || !activeId) return;
-    const t = window.setInterval(() => void refresh(), 60_000);
-    return () => window.clearInterval(t);
-  }, [simulated, activeId, refresh]);
+    if (!activeId) return;
+    let last = 0;
+    const sync = () => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - last < 2_000) return; // focus + visibilitychange llegan juntos
+      last = now;
+      void refresh();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === ADMIN_SYNC_STORAGE) sync();
+    };
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('focus', sync);
+    window.addEventListener('storage', onStorage);
+    const t = window.setInterval(sync, 45_000);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('focus', sync);
+      window.removeEventListener('storage', onStorage);
+      window.clearInterval(t);
+    };
+  }, [activeId, refresh]);
 
   const handleSubmitted = (result: SubmitResult) => {
     setOpenDay(null);
