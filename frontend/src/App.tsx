@@ -266,6 +266,7 @@ export default function App({ route, navigate }: { route: Route; navigate: (to: 
             key={`day-${openDay}`}
             participantId={activeId}
             day={openDay}
+            maxAudioBytes={config?.maxAudioBytes}
             onClose={() => setOpenDay(null)}
             onSubmitted={handleSubmitted}
             onChanged={() => void refresh()}

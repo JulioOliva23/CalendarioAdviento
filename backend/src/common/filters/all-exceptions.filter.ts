@@ -8,6 +8,14 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
+import { formatMb, maxAudioSizeMb } from '../evidence-limits';
+
+/** Error de body-parser (`PayloadTooLargeError`, type `entity.too.large`, status 413). */
+function isPayloadTooLarge(e: unknown): boolean {
+  if (!e || typeof e !== 'object') return false;
+  const err = e as { type?: unknown; status?: unknown };
+  return err.type === 'entity.too.large' || err.status === 413;
+}
 
 interface ErrorBody {
   statusCode: number;
@@ -51,6 +59,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         status = HttpStatus.BAD_REQUEST;
         message = `Error de base de datos (${exception.code})`;
       }
+    } else if (isPayloadTooLarge(exception)) {
+      // body-parser corta antes del controlador: el JSON (data URL en Base64) supera el límite.
+      status = HttpStatus.PAYLOAD_TOO_LARGE;
+      message = `El archivo es demasiado grande. Tamaño máximo permitido para audios: ${formatMb(maxAudioSizeMb())}.`;
     } else if (exception instanceof Prisma.PrismaClientInitializationError) {
       status = HttpStatus.SERVICE_UNAVAILABLE;
       message = 'No se pudo conectar con la base de datos';

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
+import { formatMb, jsonBodyLimit, maxAudioSizeMb } from './common/evidence-limits';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 /**
@@ -22,7 +23,9 @@ async function bootstrap() {
   const config = app.get(ConfigService);
 
   // Las evidencias (foto/audio) viajan como data URL en JSON y se guardan en PostgreSQL.
-  app.useBodyParser('json', { limit: '6mb' });
+  // El límite se calcula con MAX_AUDIO_SIZE_MB + margen por Base64.
+  const bodyLimit = jsonBodyLimit();
+  app.useBodyParser('json', { limit: bodyLimit });
   // Render termina TLS en su proxy.
   app.set('trust proxy', 1);
 
@@ -50,6 +53,7 @@ async function bootstrap() {
   await app.listen(port, '0.0.0.0');
   Logger.log(`API escuchando en el puerto ${port} (/api)`, 'Bootstrap');
   Logger.log(`CORS permitido para: ${origins.join(', ')}`, 'Bootstrap');
+  Logger.log(`Audio máx.: ${formatMb(maxAudioSizeMb())} · body JSON máx.: ${bodyLimit}`, 'Bootstrap');
   const adminKey = config.get<string>('ADMIN_KEY')?.trim() ?? '';
   if (adminKey.length < 8) {
     Logger.warn(

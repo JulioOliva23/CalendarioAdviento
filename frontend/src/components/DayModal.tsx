@@ -13,6 +13,8 @@ import { TextEvidence } from './evidence/TextEvidence';
 interface Props {
   participantId: string;
   day: number;
+  /** Límite de audio del backend (bytes); sin él se usa el valor por defecto. */
+  maxAudioBytes?: number;
   onClose: () => void;
   onSubmitted: (result: SubmitResult) => void;
   onChanged: () => void;
@@ -20,7 +22,7 @@ interface Props {
 
 type Step = 'card' | 'challenge';
 
-export function DayModal({ participantId, day, onClose, onSubmitted, onChanged }: Props) {
+export function DayModal({ participantId, day, maxAudioBytes, onClose, onSubmitted, onChanged }: Props) {
   const [detail, setDetail] = useState<DayDetail | null>(null);
   const [step, setStep] = useState<Step>('card');
   const [error, setError] = useState<string | null>(null);
@@ -184,7 +186,7 @@ export function DayModal({ participantId, day, onClose, onSubmitted, onChanged }
                     </div>
                     {detail.evidenceType === 'TEXT' && <TextEvidence busy={busy} onSubmit={submit} />}
                     {detail.evidenceType === 'PHOTO' && <PhotoEvidence busy={busy} onSubmit={submit} />}
-                    {detail.evidenceType === 'AUDIO' && <AudioEvidence busy={busy} onSubmit={submit} />}
+                    {detail.evidenceType === 'AUDIO' && <AudioEvidence busy={busy} onSubmit={submit} maxBytes={maxAudioBytes} />}
                     <button onClick={() => setStep('card')} className="text-sm font-bold text-plum-600 hover:underline">
                       ← Volver al versículo
                     </button>

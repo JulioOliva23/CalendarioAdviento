@@ -6,14 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AdventDay, DayProgress, EvidenceType, Participant, Prisma } from '@prisma/client';
+import { formatMb, MAX_PHOTO_BYTES, maxAudioBytes, maxAudioSizeMb } from '../common/evidence-limits';
 import { ClockService, TOTAL_DAYS } from '../common/time/clock.service';
 import { toParticipantView } from '../participants/participants.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { computeDayStates, DayState, isOnTime, penaltyCutoff, sphereStateFor, WEEKS } from './day-rules';
 import { SubmitEvidenceDto } from './dto/submit-evidence.dto';
 
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // la foto llega comprimida desde el cliente
-const MAX_AUDIO_BYTES = 512 * 1024; // 20 s de grabación o archivo de ~350 KB
 
 export interface PenaltyEvents {
   /** Días que acaban de quedar perdidos. */
@@ -322,10 +321,16 @@ export class CalendarService {
       );
     }
     const buffer = Buffer.from(match[3], 'base64');
-    const limit = dto.type === EvidenceType.PHOTO ? MAX_PHOTO_BYTES : MAX_AUDIO_BYTES;
     if (buffer.length === 0) throw new BadRequestException('El archivo está vacío');
-    if (buffer.length > limit) {
-      throw new BadRequestException(`El archivo supera el máximo de ${Math.round(limit / 1024)} KB`);
+    if (dto.type === EvidenceType.PHOTO && buffer.length > MAX_PHOTO_BYTES) {
+      throw new BadRequestException(
+        `La foto es demasiado grande. Tamaño máximo permitido: ${formatMb(MAX_PHOTO_BYTES / 1024 / 1024)}.`,
+      );
+    }
+    if (dto.type === EvidenceType.AUDIO && buffer.length > maxAudioBytes()) {
+      throw new BadRequestException(
+        `El audio es demasiado grande. Tamaño máximo permitido: ${formatMb(maxAudioSizeMb())}.`,
+      );
     }
     return {
       evidenceType: dto.type,

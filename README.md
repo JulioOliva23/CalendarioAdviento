@@ -140,7 +140,7 @@ Todas las rutas aceptan la cabecera opcional `X-Simulated-Now: <ISO 8601>` cuand
 - Evidencias:
   - **Texto:** al menos 15 caracteres.
   - **Foto:** se comprime en el navegador (JPEG, lado máximo de 1280 px); el servidor acepta hasta 2 MB.
-  - **Audio:** grabación de hasta 20 s o archivo de hasta 350 KB; el servidor acepta hasta 512 KB.
+  - **Audio:** grabación de voz a 32 kbps (hasta 5 min) o archivo de audio; tamaño máximo configurable con `MAX_AUDIO_SIZE_MB` (5 MB por defecto), que el frontend lee de `/api/config`.
 - El tipo de evidencia tiene que coincidir con el del día.
 - Luces: cada semana completa (1–7, 8–14, 15–21) enciende una altura del árbol. Los 24 retos encienden la estrella y lanzan estrellas fugaces.
 

@@ -29,6 +29,13 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   });
 }
 
+/** «820 KB» o «2,4 MB». */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  const mb = bytes / 1024 / 1024;
+  return `${(Math.round(mb * 10) / 10).toString().replace('.', ',')} MB`;
+}
+
 /** Redimensiona y comprime a JPEG hasta quedar por debajo de `maxBytes`. */
 export async function compressImage(file: File, maxSide = 1280, maxBytes = 1_200_000): Promise<string> {
   const img = await loadImage(file);

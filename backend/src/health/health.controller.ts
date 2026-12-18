@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { SimulatedNow } from '../common/decorators/now.decorator';
+import { maxAudioBytes, maxAudioSizeMb } from '../common/evidence-limits';
 import { ClockService, TOTAL_DAYS } from '../common/time/clock.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -27,6 +28,9 @@ export class HealthController {
       simulationEnabled: this.clock.simulationEnabled,
       now: this.clock.resolveNow(simulated).toISOString(),
       firstUnlockAt: this.clock.unlockAt(1).toISOString(),
+      // Mismo límite que valida el backend (MAX_AUDIO_SIZE_MB).
+      maxAudioSizeMb: maxAudioSizeMb(),
+      maxAudioBytes: maxAudioBytes(),
     };
   }
 }

@@ -110,6 +110,9 @@ export interface AppConfig {
   simulationEnabled: boolean;
   now: string;
   firstUnlockAt: string;
+  /** Límite de audio que valida el backend (MAX_AUDIO_SIZE_MB). */
+  maxAudioSizeMb?: number;
+  maxAudioBytes?: number;
 }
 
 export interface SubmitEvidencePayload {
