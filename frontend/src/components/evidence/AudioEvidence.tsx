@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SubmitEvidencePayload } from '../../api/types';
-import { blobToDataUrl, dataUrlBytes, formatBytes } from '../../lib/media';
+import { audioToDataUrl, dataUrlBytes, formatBytes } from '../../lib/media';
 import { SubmitButton } from './TextEvidence';
 
 /** Por defecto, igual que el backend (MAX_AUDIO_SIZE_MB=5); el real llega en /api/config. */
@@ -51,13 +51,14 @@ export function AudioEvidence({
       rec.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         setRecording(false);
-        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        // Safari puede dejar rec.mimeType vacío: audioToDataUrl detecta el formato real.
+        const blob = new Blob(chunks, rec.mimeType ? { type: rec.mimeType } : undefined);
         if (!blob.size) return;
         if (blob.size > maxBytes) {
           setError(`El audio es demasiado grande (${formatBytes(blob.size)}). Tamaño máximo permitido: ${maxLabel}.`);
           return;
         }
-        setAudio(await blobToDataUrl(blob));
+        setAudio(await audioToDataUrl(blob, { mimeType: rec.mimeType }));
       };
       recorderRef.current = rec;
       rec.start();
@@ -77,12 +78,17 @@ export function AudioEvidence({
   async function upload(file?: File) {
     if (!file) return;
     setError(null);
-    if (!file.type.startsWith('audio/')) return setError('Selecciona un archivo de audio');
+    // iPhone puede entregar notas de voz .m4a con tipo vacío o `video/mp4`.
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const looksAudio =
+      file.type.startsWith('audio/') ||
+      (['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp', 'application/octet-stream', ''].includes(file.type) &&
+        ['m4a', 'mp4', 'aac', 'mp3', 'ogg', 'oga', 'opus', 'wav', 'webm', '3gp', 'amr', 'flac'].includes(ext));
+    if (!looksAudio) return setError('Selecciona un archivo de audio');
     if (file.size > maxBytes) {
       return setError(`El audio es demasiado grande (${formatBytes(file.size)}). Tamaño máximo permitido: ${maxLabel}.`);
     }
-    const dataUrl = await blobToDataUrl(file);
-    setAudio(dataUrl);
+    setAudio(await audioToDataUrl(file, { fileName: file.name }));
   }
 
   return (

@@ -19,7 +19,9 @@ export class SubmitEvidenceDto {
 
   @ValidateIf((o: SubmitEvidenceDto) => o.type !== EvidenceType.TEXT)
   @IsString({ message: 'El archivo de la evidencia es obligatorio' })
-  @Matches(/^data:(image|audio)\/[\w.+-]+(;[\w.+-]+=[\w.+-]+)*;base64,[A-Za-z0-9+/=]+$/, {
+  // Sólo la forma general (`data:…;base64,…`): el tipo MIME, sus parámetros (`;codecs=…`) y el
+  // contenido se validan y normalizan en CalendarService (iPhone y Android envían variantes).
+  @Matches(/^data:[^,]*;\s*base64,/i, {
     message: 'La evidencia debe ser una imagen o un audio codificado como data URL',
   })
   dataUrl?: string;

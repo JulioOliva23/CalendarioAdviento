@@ -7,6 +7,63 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+const AUDIO_MIME_ALIASES: Record<string, string> = {
+  'audio/x-m4a': 'audio/mp4',
+  'audio/m4a': 'audio/mp4',
+  'audio/mp4a-latm': 'audio/mp4',
+  'video/mp4': 'audio/mp4', // Safari/iOS a veces etiqueta así la grabación de sólo audio
+  'video/quicktime': 'audio/mp4',
+  'audio/x-aac': 'audio/aac',
+  'audio/mp3': 'audio/mpeg',
+  'audio/x-mp3': 'audio/mpeg',
+  'audio/mpeg3': 'audio/mpeg',
+  'audio/x-wav': 'audio/wav',
+  'audio/wave': 'audio/wav',
+  'audio/vnd.wave': 'audio/wav',
+  'audio/opus': 'audio/ogg',
+  'video/webm': 'audio/webm',
+  'video/3gpp': 'audio/3gpp',
+};
+
+const AUDIO_EXTENSIONS: Record<string, string> = {
+  m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', mp3: 'audio/mpeg', ogg: 'audio/ogg', oga: 'audio/ogg',
+  opus: 'audio/ogg', wav: 'audio/wav', webm: 'audio/webm', '3gp': 'audio/3gpp', amr: 'audio/amr', flac: 'audio/flac',
+};
+
+/** Detecta el formato por los primeros bytes (por si el navegador no informa el tipo). */
+async function sniffAudioMime(blob: Blob): Promise<string | null> {
+  try {
+    const b = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+    const ascii = (s: number, e: number) => String.fromCharCode(...b.slice(s, e));
+    if (ascii(4, 8) === 'ftyp') return ascii(8, 11) === '3gp' ? 'audio/3gpp' : 'audio/mp4';
+    if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'audio/webm';
+    if (ascii(0, 4) === 'OggS') return 'audio/ogg';
+    if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') return 'audio/wav';
+    if (ascii(0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) return 'audio/mpeg';
+  } catch {
+    /* sin acceso a los bytes: se usa el tipo declarado */
+  }
+  return null;
+}
+
+/**
+ * Convierte un audio (grabado o subido) a data URL con un MIME limpio y reproducible, sin
+ * parámetros (`audio/mp4;codecs=mp4a.40.2` → `audio/mp4`). En iPhone/Safari el Blob puede venir
+ * con tipo vacío, `video/mp4` o `;codecs=…`, y algunos servidores/validadores lo rechazan.
+ */
+export async function audioToDataUrl(blob: Blob, hints: { mimeType?: string; fileName?: string } = {}) {
+  const declared = (blob.type || hints.mimeType || '').split(';')[0].trim().toLowerCase();
+  const ext = hints.fileName?.split('.').pop()?.toLowerCase() ?? '';
+  const mime =
+    (await sniffAudioMime(blob)) ??
+    AUDIO_MIME_ALIASES[declared] ??
+    (declared.startsWith('audio/') ? declared : null) ??
+    AUDIO_EXTENSIONS[ext] ??
+    'audio/mp4';
+  const raw = await blobToDataUrl(blob);
+  return `data:${mime};base64,${raw.slice(raw.indexOf(',') + 1)}`;
+}
+
 /** Tamaño en bytes del contenido de un data URL base64. */
 export function dataUrlBytes(dataUrl: string) {
   const base64 = dataUrl.split(',')[1] ?? '';

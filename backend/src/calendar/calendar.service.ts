@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AdventDay, DayProgress, EvidenceType, Participant, Prisma } from '@prisma/client';
+import { normalizeAudioMime, normalizeImageMime, parseDataUrl } from '../common/data-url';
 import { formatMb, MAX_PHOTO_BYTES, maxAudioBytes, maxAudioSizeMb } from '../common/evidence-limits';
 import { ClockService, TOTAL_DAYS } from '../common/time/clock.service';
 import { toParticipantView } from '../participants/participants.service';
@@ -311,17 +312,19 @@ export class CalendarService {
     if (dto.type === EvidenceType.TEXT) {
       return { evidenceType: dto.type, evidenceText: dto.text!.trim(), evidenceData: null, evidenceMime: null };
     }
-    const match = /^data:([^;,]+)((?:;[^;,]+)*);base64,(.+)$/s.exec(dto.dataUrl ?? '');
-    if (!match) throw new BadRequestException('Formato de archivo inválido');
-    const mime = match[1] + match[2].replace(/;base64$/, '');
-    const expected = dto.type === EvidenceType.PHOTO ? 'image/' : 'audio/';
-    if (!match[1].startsWith(expected)) {
+    const parsed = parseDataUrl(dto.dataUrl ?? '');
+    if (!parsed) throw new BadRequestException('Formato de archivo inválido');
+    const buffer = parsed.data;
+    if (buffer.length === 0) throw new BadRequestException('El archivo está vacío');
+    const mime =
+      dto.type === EvidenceType.PHOTO
+        ? normalizeImageMime(parsed.mime, buffer)
+        : normalizeAudioMime(parsed.mime, buffer);
+    if (!mime) {
       throw new BadRequestException(
         dto.type === EvidenceType.PHOTO ? 'La evidencia debe ser una imagen' : 'La evidencia debe ser un audio',
       );
     }
-    const buffer = Buffer.from(match[3], 'base64');
-    if (buffer.length === 0) throw new BadRequestException('El archivo está vacío');
     if (dto.type === EvidenceType.PHOTO && buffer.length > MAX_PHOTO_BYTES) {
       throw new BadRequestException(
         `La foto es demasiado grande. Tamaño máximo permitido: ${formatMb(MAX_PHOTO_BYTES / 1024 / 1024)}.`,
